@@ -183,43 +183,45 @@ function HomeCard({ who, w, visit, open }) {
     info = workSummary(w.tasks, who, w.changed);
   return (
     <section className={mine ? "mine" : "theirs"}>
-      <button
-        className="cardTop"
-        onClick={() => visit(who)}
-        aria-label={`${mine ? "For you" : "Claude"}, ${info.label}. View all tasks`}
-      >
-        <span className="cardWho">
-          {mine ? (
-            <UserRound aria-hidden="true" />
-          ) : (
-            <span
-              aria-hidden="true"
-              className={"star " + (info.moving ? "spin" : "")}
-            >
-              ✳
-            </span>
-          )}
-          {mine ? "For you" : "Claude"}
-        </span>
-        <small>{info.label}</small>
-        <ChevronRight aria-hidden="true" />
-      </button>
       <div
         className={`taskStack${info.highlight ? " highlighted" : ""}`}
         data-depth={Math.min(info.count || 1, 3)}
       >
-        <button
-          className="homeCard"
-          onClick={() => (info.task ? open(info.task) : visit(who))}
-        >
-          <span className="cardCopy">
-            <span className="cardAction">{info.text}</span>
-            <span className="cardHint">{info.hint}</span>
-          </span>
-          <span className="cardIcon" aria-hidden="true">
-            {info.highlight ? <MessageCircle /> : <ArrowRight />}
-          </span>
-        </button>
+        <div className="cardFace">
+          <button
+            className="cardTop"
+            onClick={() => visit(who)}
+            aria-label={`${mine ? "For you" : "Claude"}, ${info.label}. View all tasks`}
+          >
+            <span className="cardWho">
+              {mine ? (
+                <UserRound aria-hidden="true" />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className={"star " + (info.moving ? "spin" : "")}
+                >
+                  ✳
+                </span>
+              )}
+              {mine ? "For you" : "Claude"}
+            </span>
+            <small>{info.label}</small>
+            <ChevronRight aria-hidden="true" />
+          </button>
+          <button
+            className="homeCard"
+            onClick={() => (info.task ? open(info.task) : visit(who))}
+          >
+            <span className="cardCopy">
+              <span className="cardAction">{info.text}</span>
+              <span className="cardHint">{info.hint}</span>
+            </span>
+            <span className="cardIcon" aria-hidden="true">
+              {info.highlight ? <MessageCircle /> : <ArrowRight />}
+            </span>
+          </button>
+        </div>
       </div>
     </section>
   );

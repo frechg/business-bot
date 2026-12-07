@@ -96,13 +96,13 @@ try {
   await p.locator(".ledger button").last().click();
   await p.getByText("No orders recorded yet.").waitFor();
   await click("Back");
-  await p.locator(".theirs .cardTop").click();
+  await p.locator(".theirs .cardTop small").click();
   await p.getByRole("heading", { name: /Handled by Claude/ }).waitFor();
   await click("Back");
   await p.locator(".theirs .homeCard").click();
   await p.getByRole("heading", { name: "Write the first listing" }).waitFor();
   await click("Back");
-  await p.getByText("Choose your first collection", { exact: true }).click();
+  await p.locator(".mine .cardHint").click();
   await p.getByText(/Which sweater would you most enjoy/).waitFor();
   await shot("task");
   assert.equal(await p.locator(".detail").count(), 0);

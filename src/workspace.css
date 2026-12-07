@@ -695,7 +695,7 @@
   text-align: left;
 }
 .dispatch {
-  padding: 20px 2px 9px;
+  padding: 20px 2px 18px;
 }
 .dispatch .kicker {
   font-size: 10px;
@@ -725,9 +725,19 @@
 .cardTop {
   width: 100%;
   min-height: 44px;
-  padding: 0 3px;
+  padding: 0 var(--inset);
+  position: relative;
+  border-radius: 18px 18px 0 0;
+}
+.cardTop::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--inset) 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--line) 30%, var(--edge));
 }
 .taskStack {
+  --inset: 16px;
   --face: white;
   --line: var(--edge);
   position: relative;
@@ -743,8 +753,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px;
-  min-height: 104px;
+  padding: 9px var(--inset) 11px;
+  min-height: 92px;
+  border-radius: 0 0 18px 18px;
+}
+.cardFace {
   border: 1px solid var(--line);
   border-radius: 19px;
   background: var(--face);
@@ -754,9 +767,9 @@
 }
 .cardHint {
   display: block;
-  margin-top: 7px;
+  margin-top: 5px;
   font-size: 14px;
-  line-height: 19px;
+  line-height: 18px;
   color: #685e54;
 }
 .cardIcon {
@@ -833,8 +846,8 @@
 }
 .cardAction {
   display: block;
-  font: 22px/1.17 Georgia;
-  letter-spacing: -0.45px;
+  font: 21px/1.15 Georgia;
+  letter-spacing: -0.4px;
 }
 .orderProposal {
   border-top: 1px solid #cfbda9;
@@ -847,11 +860,14 @@
     padding: 12px 15px;
   }
   .dispatch {
-    padding: 12px 2px 3px;
+    padding: 12px 2px 14px;
+  }
+  .taskStack {
+    --inset: 14px;
   }
   .homeCard {
-    padding: 10px 14px;
-    min-height: 96px;
+    padding-block: 8px 10px;
+    min-height: 88px;
   }
   .cardAction {
     font-size: 20px;
