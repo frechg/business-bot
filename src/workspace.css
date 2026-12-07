@@ -695,7 +695,7 @@
   text-align: left;
 }
 .dispatch {
-  padding: 20px 2px 21px;
+  padding: 20px 2px 9px;
 }
 .dispatch .kicker {
   font-size: 10px;
@@ -722,16 +722,62 @@
   color: #8b796a;
   margin-left: auto;
 }
-.homeCard {
-  padding: 15px 17px 18px;
-  border: 1px solid var(--edge);
-  border-radius: 19px;
-  background: white;
+.cardTop {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 3px;
+}
+.taskStack {
+  --face: white;
+  --line: var(--edge);
+  position: relative;
+  isolation: isolate;
   margin-bottom: 12px;
 }
-.homeCard.highlighted {
-  background: #f8ede0;
-  border-color: var(--rust);
+.taskStack.highlighted {
+  --face: #f8ede0;
+  --line: var(--rust);
+}
+.homeCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 17px;
+  min-height: 68px;
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  background: var(--face);
+}
+.homeCard svg {
+  flex: none;
+  width: 19px;
+  color: var(--sub);
+}
+.highlighted .homeCard svg {
+  color: var(--rust);
+}
+.taskStack[data-depth="2"] {
+  margin-bottom: 21px;
+}
+.taskStack[data-depth="3"] {
+  margin-bottom: 30px;
+}
+.taskStack[data-depth="2"]::before,
+.taskStack[data-depth="3"]::before,
+.taskStack[data-depth="3"]::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 50% 9px -9px;
+  border: 1px solid color-mix(in srgb, var(--line) 65%, #ad927b);
+  border-radius: 0 0 17px 17px;
+  background: color-mix(in srgb, var(--face) 93%, #ad927b);
+  pointer-events: none;
+}
+.taskStack[data-depth="3"]::after {
+  z-index: -2;
+  inset: 50% 18px -18px;
 }
 .cardTop,
 .cardWho {
@@ -763,7 +809,6 @@
 }
 .cardAction {
   display: block;
-  margin-top: 12px;
   font: 22px/1.17 Georgia;
   letter-spacing: -0.45px;
 }
@@ -778,13 +823,12 @@
     padding: 12px 15px;
   }
   .dispatch {
-    padding: 12px 2px;
+    padding: 12px 2px 3px;
   }
   .homeCard {
     padding: 12px 15px;
   }
   .cardAction {
-    margin-top: 7px;
     font-size: 20px;
   }
 }

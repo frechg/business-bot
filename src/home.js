@@ -36,6 +36,20 @@ export function workGroups(tasks, who) {
           : st;
     rows[group].push(t);
   }
+  // A task releases work immediately when it is the last unfinished prerequisite.
+  // Equal scores retain the planner's order, including in the full list.
+  const unfinished = new Set(tasks.filter((t) => !t.done).map((t) => t.id));
+  const releases = new Map();
+  for (const t of tasks) {
+    if (t.done) continue;
+    const pending = t.dependsOn.filter((id) => unfinished.has(id));
+    if (pending.length === 1)
+      releases.set(pending[0], (releases.get(pending[0]) || 0) + 1);
+  }
+  for (const name of ["Ready", "In progress", "Needs attention"])
+    rows[name]?.sort(
+      (a, b) => (releases.get(b.id) || 0) - (releases.get(a.id) || 0),
+    );
   return Object.entries(rows).filter(([, items]) => items.length);
 }
 
@@ -45,26 +59,35 @@ export function workSummary(tasks, who, paused) {
     ready = groups.Ready || [],
     attention = groups["Needs attention"] || [];
   const mine = who === "owner";
-  if (active.length)
+  const current = [...active, ...attention, ...ready];
+  if (current.length) {
+    const first = current[0];
+    const count = active.length || attention.length || ready.length;
+    const state = active.length
+      ? "in progress"
+      : attention.length
+        ? "to check"
+        : !mine && paused
+          ? "paused"
+          : "ready";
+    const more = current.length - count;
     return {
-      label: active.length + " in progress",
-      text: active[0].title,
-      moving: true,
-    };
-  if (attention.length)
-    return { label: attention.length + " to check", text: attention[0].title };
-  if (ready.length)
-    return {
-      label: !mine && paused ? "Paused" : ready.length + " ready",
-      text: ready[0].title,
+      label: count + " " + state + (more ? " · " + more + " more" : ""),
+      text: first.title,
+      task: first.id,
+      count: current.length,
+      moving: active.length > 0,
       highlight: mine,
     };
+  }
   if (mine)
     return { label: "All caught up", text: "Nothing needs you right now." };
   if (groups.Waiting)
     return {
-      label: "Waiting",
+      label: groups.Waiting.length + " waiting",
       text: groups.Waiting[0].title,
+      task: groups.Waiting[0].id,
+      count: groups.Waiting.length,
     };
   const finished =
     (groups["Handled by Claude"] || []).length +

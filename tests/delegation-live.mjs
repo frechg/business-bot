@@ -23,7 +23,7 @@ try {
   await p
     .getByRole("heading", { name: "Creating the plan...", exact: true })
     .waitFor();
-  await p.locator(".homeCard.mine").click();
+  await p.locator(".mine .cardTop").click();
   const initial = await read();
   console.log(
     initial.tasks.map((t) => [t.title, t.assignee, t.internal, t.dependsOn]),

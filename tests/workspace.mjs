@@ -71,6 +71,14 @@ try {
   };
   await checkHeader("Work");
   await p.locator(".theirs .spin").waitFor();
+  assert.equal(
+    await p.locator(".theirs .taskStack").getAttribute("data-depth"),
+    "2",
+  );
+  assert.equal(
+    await p.locator(".mine .taskStack").getAttribute("data-depth"),
+    "1",
+  );
   await shot("active");
   await p.locator(".theirs .spin").waitFor({ state: "hidden" });
   assert.equal(await p.locator(".job").count(), 0);
@@ -80,10 +88,12 @@ try {
   await p.locator(".ledger button").last().click();
   await p.getByText("No orders recorded yet.").waitFor();
   await click("Back");
-  await p.locator(".theirs").click();
+  await p.locator(".theirs .cardTop").click();
   await p.getByRole("heading", { name: /Handled by Claude/ }).waitFor();
   await click("Back");
-  await p.locator(".mine").click();
+  await p.locator(".theirs .homeCard").click();
+  await p.getByRole("heading", { name: "Write the first listing" }).waitFor();
+  await click("Back");
   await p.getByText("Choose your first collection", { exact: true }).click();
   await p.getByText(/Which sweater would you most enjoy/).waitFor();
   await shot("task");
@@ -97,6 +107,11 @@ try {
   await p.getByText("Only cream sweaters").waitFor();
   await click("Mark complete");
   await p.locator("dialog").waitFor({ state: "hidden" });
+  await p
+    .locator(".mine .homeCard")
+    .filter({ hasText: "Photograph the collection" })
+    .waitFor();
+  await p.locator(".mine .cardTop").click();
   await p
     .locator(".job")
     .filter({ hasText: "Photograph the collection" })
@@ -122,12 +137,40 @@ try {
   await click("Get started");
   await p.getByText("Choose a first project", { exact: true }).waitFor();
   await p.getByText("Bookings", { exact: false }).first().waitFor();
-  await p.locator(".theirs").click();
+  await p.locator(".theirs .cardTop").click();
   await p.getByRole("heading", { name: /Handled by Claude/ }).waitFor();
   await p
     .getByText("Drafting", { exact: true })
     .first()
     .waitFor({ state: "hidden" });
+  // Exercise several ready owner tasks without changing the saved example.
+  await p.route("**/api/run", async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    json.workspace.tasks.unshift(
+      { id: "date", title: "Choose a date", assignee: "owner", dependsOn: [] },
+      {
+        id: "venue",
+        title: "Choose a venue",
+        assignee: "owner",
+        dependsOn: [],
+      },
+    );
+    await route.fulfill({ response, json });
+  });
+  await p.reload();
+  await p.locator('.mine [data-depth="3"]').waitFor();
+  assert.match(await p.locator(".mine .cardTop").innerText(), /3 ready/);
+  assert.equal(
+    await p.locator(".mine .homeCard").innerText(),
+    "Choose a first project",
+  );
+  await shot("stack");
+  await p.locator(".mine .cardTop").click();
+  assert.match(
+    await p.locator(".job").first().innerText(),
+    /Choose a first project/,
+  );
   assert.deepEqual(errors, []);
   console.log("Mobile workspace passed");
 } finally {

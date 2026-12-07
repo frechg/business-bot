@@ -178,15 +178,16 @@ function TaskRow({ t, tasks, open, i = 0 }) {
     </button>
   );
 }
-function HomeCard({ who, w, visit }) {
+function HomeCard({ who, w, visit, open }) {
   const mine = who === "owner",
     info = workSummary(w.tasks, who, w.changed);
   return (
-    <button
-      className={`homeCard ${mine ? "mine" : "theirs"}${info.highlight ? " highlighted" : ""}`}
-      onClick={() => visit(who)}
-    >
-      <span className="cardTop">
+    <section className={mine ? "mine" : "theirs"}>
+      <button
+        className="cardTop"
+        onClick={() => visit(who)}
+        aria-label={`${mine ? "For you" : "Claude"}, ${info.label}. View all tasks`}
+      >
         <span className="cardWho">
           {mine ? (
             <UserRound aria-hidden="true" />
@@ -202,9 +203,24 @@ function HomeCard({ who, w, visit }) {
         </span>
         <small>{info.label}</small>
         <ChevronRight aria-hidden="true" />
-      </span>
-      <span className="cardAction">{info.text}</span>
-    </button>
+      </button>
+      <div
+        className={`taskStack${info.highlight ? " highlighted" : ""}`}
+        data-depth={Math.min(info.count || 1, 3)}
+      >
+        <button
+          className="homeCard"
+          onClick={() => (info.task ? open(info.task) : visit(who))}
+        >
+          <span className="cardAction">{info.text}</span>
+          {info.highlight ? (
+            <MessageCircle aria-hidden="true" />
+          ) : (
+            <ArrowRight aria-hidden="true" />
+          )}
+        </button>
+      </div>
+    </section>
   );
 }
 function Dashboard({ w, orders, visit, open }) {
@@ -255,8 +271,8 @@ function Dashboard({ w, orders, visit, open }) {
           {Link === "button" && <ChevronRight aria-hidden="true" />}
         </span>
       </Link>
-      <HomeCard who="owner" {...{ w, visit }} />
-      <HomeCard who="claude" {...{ w, visit }} />
+      <HomeCard who="owner" {...{ w, visit, open }} />
+      <HomeCard who="claude" {...{ w, visit, open }} />
     </section>
   );
 }
