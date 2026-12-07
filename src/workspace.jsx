@@ -398,7 +398,7 @@ function Work({ w, open, act, busy, starting, visit, orders }) {
     </section>
   );
 }
-function Detail({ t, tasks, open, act, busy, sample, chat }) {
+function Detail({ t, tasks, open, act, busy, sample }) {
   const waiting = blocked(t, tasks),
     next = tasks.filter((x) => x.dependsOn.includes(t.id)),
     st = status(t, tasks);
@@ -443,9 +443,6 @@ function Detail({ t, tasks, open, act, busy, sample, chat }) {
           Prepare draft
         </button>
       )}
-      <button className="textBtn" onClick={chat}>
-        <MessageCircle /> Discuss this task
-      </button>
       {!t.done && !waiting.length && st !== "Drafting" && (
         <>
           <button
@@ -862,7 +859,6 @@ export function Workspace({ s, send, update, refresh }) {
           tasks={w.tasks}
           {...{ open, act, busy }}
           sample={w.sample}
-          chat={() => chat()}
         />
       ) : page === "brief" ? (
         briefView

@@ -101,6 +101,14 @@ try {
   await click("Back");
   await p.locator(".theirs .homeCard").click();
   await p.getByRole("heading", { name: "Write the first listing" }).waitFor();
+  assert.equal(await p.getByText("Discuss this task").count(), 0);
+  await click("Ask Claude about this task");
+  await p
+    .locator("dialog .sheetHead")
+    .getByText("Write the first listing")
+    .waitFor();
+  await click("Close");
+  await p.locator("dialog").waitFor({ state: "hidden" });
   await click("Back");
   await p.locator(".mine .cardHint").click();
   await p.getByText(/Which sweater would you most enjoy/).waitFor();
