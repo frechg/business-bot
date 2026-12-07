@@ -17,7 +17,7 @@ try {
   await p.goto(base);
   await p.getByText("A knitwear studio", { exact: true }).click();
   await click("Get started");
-  await p.locator(".job").first().waitFor();
+  await p.locator(".homeCard.mine").click();
   const initial = await read();
   console.log(
     initial.tasks.map((t) => [t.title, t.assignee, t.internal, t.dependsOn]),
@@ -40,6 +40,7 @@ try {
   await p.locator(".thread .assistant:not(.dots)").nth(1).waitFor();
   await click("Mark complete");
   await p.locator("dialog").waitFor({ state: "hidden" });
+  await click("Back");
   let w = await read();
   for (let i = 0; i < 110 && w.tasks.some((t) => t.running); i++) {
     await p.waitForTimeout(1000);

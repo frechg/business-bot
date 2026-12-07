@@ -50,7 +50,7 @@ try {
   await shot("planning");
   await p.getByText("Choose your first collection", { exact: true }).waitFor();
   await p
-    .locator(".workView")
+    .locator(".dashboard")
     .getByText("First objective", { exact: true })
     .waitFor();
   const checkHeader = async (label) => {
@@ -66,12 +66,20 @@ try {
     );
   };
   await checkHeader("Work");
-  await p.getByRole("heading", { name: /Handled by Claude/ }).waitFor();
-  await p
-    .getByRole("heading", { name: "Get my first sweater order" })
-    .waitFor();
+  await p.locator(".theirs .spin").waitFor();
+  await shot("active");
+  await p.locator(".theirs .spin").waitFor({ state: "hidden" });
+  assert.equal(await p.locator(".job").count(), 0);
+  assert.equal(await p.locator(".homeCard").count(), 2);
   assert.equal((await p.locator("nav").innerText()).trim(), "");
   await shot("work");
+  await p.locator(".ledger button").last().click();
+  await p.getByText("No orders recorded yet.").waitFor();
+  await click("Back");
+  await p.locator(".theirs").click();
+  await p.getByRole("heading", { name: /Handled by Claude/ }).waitFor();
+  await click("Back");
+  await p.locator(".mine").click();
   await p.getByText("Choose your first collection", { exact: true }).click();
   await p.getByText(/Which sweater would you most enjoy/).waitFor();
   await shot("task");
@@ -109,6 +117,8 @@ try {
   await p.getByText("Knitting lessons", { exact: true }).click();
   await click("Get started");
   await p.getByText("Choose a first project", { exact: true }).waitFor();
+  await p.getByText("Bookings", { exact: false }).first().waitFor();
+  await p.locator(".theirs").click();
   await p.getByRole("heading", { name: /Handled by Claude/ }).waitFor();
   await p
     .getByText("Drafting", { exact: true })

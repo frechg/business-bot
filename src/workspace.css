@@ -614,3 +614,178 @@
   font-size: 14px;
   padding: 12px 0 0;
 }
+.dashboard {
+  padding: 6px 0;
+}
+.studioBanner {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  overflow: hidden;
+  width: 100%;
+  min-height: 100px;
+  padding: 16px 18px;
+  border-radius: 17px;
+  color: white;
+  background: #473426;
+}
+.studioBanner img,
+.studioBanner:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 45%;
+  z-index: -2;
+}
+.studioBanner:after {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(90deg, #21160fd9, #22170c80 64%, #22170c14);
+}
+.studioBanner span {
+  max-width: 80%;
+}
+.studioBanner small {
+  color: #fff8ef;
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+  font-weight: 600;
+  font-size: 10px;
+  margin: 0 0 6px;
+}
+.studioBanner strong {
+  font: 24px/1.08 Georgia;
+  letter-spacing: -0.55px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ledger {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.ledger button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+}
+.ledger button + button {
+  border-left: 1px solid var(--edge);
+}
+.ledger svg {
+  width: 18px;
+  color: var(--sub);
+}
+.ledger b {
+  font-variant-numeric: tabular-nums;
+}
+.dispatch,
+.homeCard {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+.dispatch {
+  padding: 20px 2px 21px;
+}
+.dispatch .kicker {
+  font-size: 10px;
+}
+.dispatchText {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.dispatchText > span {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.dispatchText svg,
+.cardTop > svg {
+  flex-shrink: 0;
+  width: 16px;
+  color: #8b796a;
+  margin-left: auto;
+}
+.homeCard {
+  padding: 15px 17px 18px;
+  border: 1px solid var(--edge);
+  border-radius: 19px;
+  background: white;
+  margin-bottom: 12px;
+}
+.homeCard.mine {
+  background: #f8ede0;
+  border-color: #eedfcd;
+}
+.cardTop,
+.cardWho {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.cardWho {
+  font-weight: 600;
+  font-size: 16px;
+}
+.cardWho svg {
+  color: var(--rust);
+}
+.cardWho .star {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  font-size: 25px;
+  line-height: 1;
+}
+.cardTop small {
+  margin: 0 0 0 auto;
+  font-size: 13px;
+}
+.cardTop > svg {
+  margin-left: 0;
+}
+.cardAction {
+  display: block;
+  margin-top: 12px;
+  font: 22px/1.17 Georgia;
+  letter-spacing: -0.45px;
+}
+.orderProposal {
+  border-top: 1px solid #cfbda9;
+  margin-top: 12px;
+  padding-top: 12px;
+}
+@media (max-height: 720px) {
+  .studioBanner {
+    min-height: 78px;
+    padding: 12px 15px;
+  }
+  .dispatch {
+    padding: 12px 2px;
+  }
+  .homeCard {
+    padding: 12px 15px;
+  }
+  .cardAction {
+    margin-top: 7px;
+    font-size: 20px;
+  }
+}

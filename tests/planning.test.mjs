@@ -44,7 +44,7 @@ function session(model) {
   };
   let cookie = "",
     version = 0;
-  return async (action, data = {}, code = 200) => {
+  const call = async (action, data = {}, code = 200) => {
     const r = await api(
       new Request("http://localhost/api/run", {
         method: action ? "POST" : "GET",
@@ -57,9 +57,13 @@ function session(model) {
       cookie = r.headers.get("set-cookie").split(";")[0];
     const body = await r.json();
     assert.equal(r.status, code, body.error);
-    if (r.ok) version = body.version;
+    if (r.ok) {
+      version = body.version;
+      call.orders = body.orders || [];
+    }
     return body.workspace;
   };
+  return call;
 }
 async function until(call, check) {
   for (let i = 0; i < 80; i++) {
@@ -245,4 +249,31 @@ test("trying a new plan keeps the brief and restores the original task conversat
   assert.match(w.threads["task:ask-1"][0].text, /make/);
   w = await call("restorePlan", { index: 0 });
   assert.equal(w.tasks[0].id, "ask-2");
+});
+test("orders require an explicit confirmation and repeated confirmation is idempotent", async () => {
+  const call = session((prompt) =>
+    prompt.startsWith("Plan")
+      ? { tasks: [task("make", [], "owner")] }
+      : {
+          reply: "Check the details",
+          order: { customer: "Wayne", item: "Cream sweater" },
+        },
+  );
+  await call();
+  await call("choose", { idea: "studio" });
+  await call("plan");
+  await until(call, (w) => w.tasks);
+  const w = await call("chat", {
+    thread: "main",
+    message: "Wayne ordered a cream sweater",
+  });
+  const id = w.threads.main.at(-1).order.id;
+  assert.equal(call.orders.length, 0);
+  await call("recordOrder", { thread: "main", id: "unknown" }, 400);
+  await call("recordOrder", { thread: "main", id });
+  await call("recordOrder", { thread: "main", id });
+  assert.equal(call.orders.length, 1);
+  assert.equal(call.orders[0].customer, "Wayne");
+  await call("replan");
+  assert.equal(call.orders.length, 1);
 });

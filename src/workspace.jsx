@@ -1,6 +1,9 @@
 import React, { useState as useS, useEffect, useRef } from "react";
 import {
   Home,
+  UserRound,
+  UsersRound,
+  ShoppingBag,
   LayoutGrid,
   ArrowLeft,
   ArrowRight,
@@ -21,6 +24,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { ideas, fields, blocked, expired, status } from "./briefs.js";
+import { customers, latest, workGroups, workSummary } from "./home.js";
 import "./workspace.css";
 
 function Modal({ children, close, label, chat = false }) {
@@ -174,104 +178,207 @@ function TaskRow({ t, tasks, open, i = 0 }) {
     </button>
   );
 }
-function Work({ w, open, act, busy, starting }) {
-  const tasks = w.tasks || [],
-    failed = w.error || expired(w.planning),
-    groups = [
-      [
-        "For you",
-        (t) => !t.done && !blocked(t, tasks).length && t.assignee === "owner",
-      ],
-      [
-        "Claude’s work",
-        (t) => !t.done && !blocked(t, tasks).length && t.assignee === "claude",
-      ],
-      ["Handled by Claude", (t) => t.automatic],
-      ["Waiting", (t) => !t.done && blocked(t, tasks).length],
-      ["Completed", (t) => t.done && !t.automatic],
-    ];
+function HomeCard({ who, w, visit }) {
+  const mine = who === "owner",
+    info = workSummary(w.tasks, who, w.changed);
   return (
-    <section className="workView">
-      {!tasks.length ? (
-        failed ? (
-          <div className="notice">
-            <p>{w.error || "Planning was interrupted."}</p>
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() => act("plan")}
+    <button
+      className={"homeCard " + (mine ? "mine" : "theirs")}
+      onClick={() => visit(who)}
+    >
+      <span className="cardTop">
+        <span className="cardWho">
+          {mine ? (
+            <UserRound aria-hidden="true" />
+          ) : (
+            <span
+              aria-hidden="true"
+              className={"star " + (info.moving ? "spin" : "")}
             >
-              Try again
-            </button>
-            <button
-              className="secondary"
-              disabled={busy}
-              onClick={() => act("plan", { sample: true })}
-            >
-              Use an example plan
-            </button>
-          </div>
-        ) : (
-          <div className="planning" role="status">
-            <span className="star">✳</span>
-            <h2>
-              {starting
-                ? "Starting your business…"
-                : w.sample
-                  ? "Preparing an example plan…"
-                  : "Claude is making a plan…"}
-            </h2>
-            <p>
-              Organizing the work around your first objective and figuring out
-              what can start together.
-            </p>
-          </div>
-        )
+              ✳
+            </span>
+          )}
+          {mine ? "For you" : "Claude"}
+        </span>
+        <small>{info.label}</small>
+        <ChevronRight aria-hidden="true" />
+      </span>
+      <span className="cardAction">{info.text}</span>
+    </button>
+  );
+}
+function Dashboard({ w, orders, visit, open }) {
+  const lesson = w.idea === "lessons",
+    news = latest(w, orders),
+    Link = news.page || news.task ? "button" : "div";
+  return (
+    <section className="dashboard enter" aria-label="Business home">
+      <button className="studioBanner" onClick={() => visit("brief")}>
+        <img alt="" src={lesson ? "/rust.jpg" : "/coast.jpg"} />
+        <span>
+          <small>First objective</small>
+          <strong>{w.approved.objective}</strong>
+        </span>
+      </button>
+      <div className="ledger">
+        <button onClick={() => visit("customers")}>
+          <UsersRound aria-hidden="true" />
+          {lesson ? "Students" : "Customers"}
+          <b>{customers(orders).length}</b>
+        </button>
+        <button onClick={() => visit("orders")}>
+          <ShoppingBag aria-hidden="true" />
+          {lesson ? "Bookings" : "Orders"}
+          <b>{orders.length}</b>
+        </button>
+      </div>
+      {w.changed && news.page !== "brief" && (
+        <p className="notice">
+          The brief changed. Automatic drafts are paused.
+        </p>
+      )}
+      <Link
+        className="dispatch"
+        aria-live="polite"
+        onClick={
+          Link === "button"
+            ? () => (news.task ? open(news.task) : visit(news.page))
+            : undefined
+        }
+      >
+        <span className="kicker">
+          {news.label}
+          {w.sample && !news.page ? " · Example" : ""}
+        </span>
+        <span className="dispatchText">
+          <span>{news.text}</span>
+          {Link === "button" && <ChevronRight aria-hidden="true" />}
+        </span>
+      </Link>
+      <HomeCard who="owner" {...{ w, visit }} />
+      <HomeCard who="claude" {...{ w, visit }} />
+    </section>
+  );
+}
+function Records({ w, orders, page, chat, sample }) {
+  const people = page === "customers",
+    lesson = w.idea === "lessons",
+    noun = lesson ? "booking" : "order";
+  const title = people
+    ? lesson
+      ? "Students"
+      : "Customers"
+    : lesson
+      ? "Bookings"
+      : "Orders";
+  return (
+    <section className="detail enter">
+      <h1>{title}</h1>
+      <p>
+        {orders.length
+          ? "These are the " + noun + "s you’ve recorded in Talus."
+          : "No " + noun + "s recorded yet."}{" "}
+        {people ? "Matching names are grouped together." : ""}
+      </p>
+      {people
+        ? customers(orders).map((person) => (
+            <section key={person.name}>
+              <h3>{person.name}</h3>
+              {person.orders.map((o) => (
+                <p key={o.id}>{o.item}</p>
+              ))}
+            </section>
+          ))
+        : orders
+            .slice()
+            .reverse()
+            .map((o) => (
+              <section key={o.id}>
+                <h3>{o.customer}</h3>
+                <p>{o.item}</p>
+              </section>
+            ))}
+      {sample ? (
+        <small>Recording {noun}s requires live chat.</small>
       ) : (
         <>
-          <span className="kicker">First objective</span>
-          <h1>{w.approved.objective}</h1>
-          <div className="progressLine">
-            <span>
-              {tasks.filter((t) => t.done).length} of {tasks.length} tasks
-              complete
-            </span>
-            <span>{w.sample ? "Example plan" : "Planned by Claude"}</span>
-          </div>
-          {tasks.some((t) => t.assignee === "claude" && !t.done) &&
-            tasks
-              .filter((t) => t.assignee === "claude" && !t.done)
-              .every((t) => blocked(t, tasks).length > 0) && (
-              <p className="waitingNote">Claude is waiting on earlier tasks.</p>
-            )}
-          {w.changed && (
-            <p className="notice">
-              The brief has changed. This plan is unchanged and automatic drafts
-              are paused.
-            </p>
-          )}
-          {groups.map(([name, filter]) => {
-            const rows = tasks.filter(filter);
-            return rows.length ? (
-              <section key={name}>
-                <h3>
-                  {name} <small>{rows.length}</small>
-                </h3>
-                <div className="list">
-                  {rows.map((t, i) => (
-                    <TaskRow key={t.id} {...{ t, i, tasks, open }} />
-                  ))}
-                </div>
-              </section>
-            ) : null;
-          })}
-          <footer>
-            {w.sample
-              ? "Example tasks and sample drafts."
-              : "Claude starts drafts as prerequisites are completed."}{" "}
-            Nothing is published, sent or purchased.
-          </footer>
+          <button className="primary" onClick={() => chat()}>
+            Tell Claude about {lesson ? "a booking" : "an order"}
+          </button>
+          <small>
+            Use a first name or nickname and say what they{" "}
+            {lesson ? "booked" : "ordered"}. Confirm the details in chat to
+            save. No message or payment is sent.
+          </small>
         </>
+      )}
+    </section>
+  );
+}
+function WorkList({ w, who, open }) {
+  const groups = workGroups(w.tasks, who);
+  return (
+    <section className="workView enter">
+      <h1>{who === "owner" ? "For you" : "Claude’s work"}</h1>
+      {!groups.length && <p>Nothing here yet.</p>}
+      {groups.map(([name, rows]) => (
+        <section key={name}>
+          <h3>
+            {name} <small>{rows.length}</small>
+          </h3>
+          <div className="list">
+            {rows.map((t, i) => (
+              <TaskRow key={t.id} {...{ t, i, tasks: w.tasks, open }} />
+            ))}
+          </div>
+        </section>
+      ))}
+      <footer>
+        {w.sample
+          ? "Example tasks and sample drafts."
+          : "Claude starts drafts as prerequisites are completed."}{" "}
+        Nothing is published, sent or purchased.
+      </footer>
+    </section>
+  );
+}
+function Work({ w, open, act, busy, starting, visit, orders }) {
+  const tasks = w.tasks || [],
+    failed = w.error || expired(w.planning);
+  if (tasks.length) return <Dashboard {...{ w, open, visit, orders }} />;
+  return (
+    <section className="workView">
+      {failed ? (
+        <div className="notice">
+          <p>{w.error || "Planning was interrupted."}</p>
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={() => act("plan")}
+          >
+            Try again
+          </button>
+          <button
+            className="secondary"
+            disabled={busy}
+            onClick={() => act("plan", { sample: true })}
+          >
+            Use an example plan
+          </button>
+        </div>
+      ) : (
+        <div className="planning" role="status">
+          <span className="star" aria-hidden="true">
+            ✳
+          </span>
+          <h2>
+            {starting
+              ? "Starting your business…"
+              : w.sample
+                ? "Preparing an example plan…"
+                : "Claude is making a plan…"}
+          </h2>
+        </div>
       )}
     </section>
   );
@@ -564,6 +671,10 @@ export function Workspace({ s, send, update, refresh }) {
     window.scrollTo(0, 0);
     E("");
   }
+  function visit(next) {
+    history.current.push(page);
+    go(next);
+  }
   function open(id) {
     const selected = w.tasks.find((t) => t.id === id);
     if (selected?.assignee === "owner") {
@@ -616,7 +727,9 @@ export function Workspace({ s, send, update, refresh }) {
       } catch (e) {
         // A parallel draft may have advanced the row version while this task was open.
         if (
-          !["finish", "draft", "openTask", "chat"].includes(action) ||
+          !["finish", "draft", "openTask", "chat", "recordOrder"].includes(
+            action,
+          ) ||
           !e.message.includes("changed")
         )
           throw e;
@@ -679,7 +792,8 @@ export function Workspace({ s, send, update, refresh }) {
     </div>
   );
   const briefView = w && <Brief b={w.brief} changed={w.changed} />;
-  const detail = task || page === "brief";
+  const detail = !!page;
+  const orders = s.orders || [];
   const tabRoot = (started || starting) && !detail;
   return (
     <main className={"mobile " + (sheet && !closing ? "chatOpen" : "")}>
@@ -736,7 +850,13 @@ export function Workspace({ s, send, update, refresh }) {
       ) : page === "brief" ? (
         briefView
       ) : tab === "work" ? (
-        <Work {...{ w, open, act, busy, starting }} />
+        (page === "owner" || page === "claude") && w.tasks ? (
+          <WorkList who={page} {...{ w, open }} />
+        ) : page === "orders" || page === "customers" ? (
+          <Records {...{ w, orders, page, chat, sample }} />
+        ) : (
+          <Work {...{ w, open, act, busy, starting, visit, orders }} />
+        )
       ) : (
         <section className="assets enter" aria-label="Business assets">
           <div className="grid">
@@ -1027,6 +1147,31 @@ export function Workspace({ s, send, update, refresh }) {
                     <div key={i} className={"bubble " + m.role}>
                       {m.image && <small>Photo shared for this turn</small>}
                       {m.text}
+                      {m.order && (
+                        <div className="orderProposal">
+                          <b>{m.order.customer}</b>
+                          <div>{m.order.item}</div>
+                          {orders.some((o) => o.id === m.order.id) ? (
+                            <small>
+                              <Check /> Recorded
+                            </small>
+                          ) : (
+                            <button
+                              className="secondary"
+                              disabled={!!busy}
+                              onClick={() =>
+                                act("recordOrder", {
+                                  thread: key,
+                                  id: m.order.id,
+                                })
+                              }
+                            >
+                              Record{" "}
+                              {w.idea === "lessons" ? "booking" : "order"}
+                            </button>
+                          )}
+                        </div>
+                      )}
                       {m.updated && (
                         <button className="textBtn" onClick={() => I(true)}>
                           {m.changedFields?.length && (

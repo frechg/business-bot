@@ -58,7 +58,7 @@ try {
     console.log("Both conversational edits persisted after reload");
   } else {
     await click("Get started");
-    await p.locator(".job,.notice").first().waitFor();
+    await p.locator(".dashboard,.notice").first().waitFor();
     const read = async () =>
       (await (await p.request.get(new URL("/api/run", p.url()).href)).json())
         .workspace;
