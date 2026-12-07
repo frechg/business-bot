@@ -287,7 +287,6 @@
 }
 .dock nav [aria-current] svg {
   stroke-width: 2.4;
-  fill: #f2d8c9;
 }
 .grid {
   display: grid;

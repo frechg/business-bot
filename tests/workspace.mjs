@@ -60,6 +60,10 @@ try {
     assert.equal(box.x + box.width / 2, p.viewportSize().width / 2);
     const selected = p.locator("nav [aria-current=page]");
     assert.equal(await selected.getAttribute("aria-label"), label);
+    assert.equal(
+      await selected.locator("svg").evaluate((el) => getComputedStyle(el).fill),
+      "none",
+    );
     assert.notEqual(
       await selected.evaluate((el) => getComputedStyle(el).backgroundColor),
       "rgba(0, 0, 0, 0)",
