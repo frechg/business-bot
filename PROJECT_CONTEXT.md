@@ -1,0 +1,70 @@
+# Business Bot · Product intent and decisions
+
+Read this alongside README.md for the runnable flow. This records the thinking behind the first prototype. Later decisions from Galen take precedence. Keep this document current when the product direction changes.
+
+## The question
+
+> What product would people love to use that is just barely impossible to build today?
+
+Galen's starting point was the gap between what an agent can do and what a person knows how to delegate. His own experience with coding agents made this tangible. Several threads can make progress while the person directing them loses track of what changed, what terms mean and which assumptions are becoming expensive to undo. Streaming more tool calls makes this harder. Asking people to write a perfect specification up front shifts a great deal of work onto them.
+
+One design response is to give the person a persistent place to understand, influence and benefit from work that continues while they are away. They can inspect the actual thing being made, change direction in context and see consequential decisions at the right time.
+
+## Why a tiny business?
+
+> Having a capability and not knowing how to use it is basically the same as not having the capability.
+
+Consider all the attention paid to the first one-person billion-dollar company. Galen's question was about the people who would love to earn an additional $1,000 a month doing something they enjoy. That figure expresses an ambition. It is neither a market estimate nor an earnings promise.
+
+The inspiration was watching someone enjoy tending a virtual farm and selling clothes online. Could the same small, satisfying visits help someone tend something real that they own? Someone who loves knitting might never start a business if doing so means learning merchandising, finding buyers, managing deadlines and answering messages every evening.
+
+A marketplace can already host the listings. The harder questions start before someone even thinks of themselves as a founder. What could I offer? Would this fit my life? Which parts would I enjoy doing every week? Who takes responsibility for the rest? In a real version Claude might choose an existing marketplace. A custom storefront gives the prototype a tangible result and a buyer we can invite into the experience.
+
+**The owner defines the role they want. Claude infers the remaining work, takes responsibility within agreed limits and comes back for decisions that belong to the owner.** Physical work, exceptions and external commitments still need an accountable person. The owner retains control of what is made, the pace and the business itself.
+
+## The capability bet
+
+Within twelve months, better reliability on long, interdependent tasks combined with lower inference costs could make ongoing, bounded operational help economical for very small businesses. Useful model gains include retaining intent across interruptions, recognizing changed circumstances, using multiple tools, verifying results, recovering from errors and knowing when to ask. Cheap retries and independent checks matter when a business earns only a few hundred dollars.
+
+Think in three durations. A project over days might get the shop open. An outcome over weeks might find paying customers within a time and spend budget. An ongoing responsibility might keep demand, promises and production capacity in balance indefinitely. A durable service can sleep between events.
+
+The critical threshold is when the supervision, rework and cost needed to delegate become small enough that someone actually starts and keeps the business. Test this with a week of changing orders and deadlines. Count missed commitments, unnecessary interruptions, owner minutes and total cost per successfully handled order. Compare with a simpler workflow. Do not equate benchmark human task duration with unattended elapsed runtime. Verify primary sources before quoting forecasts.
+
+Why Anthropic is a hypothesis worth testing. Claude could help people discover an opportunity, then stay involved across tools as their business develops. Model judgment, explicit permissions and trustworthy escalation all matter here. Existing business software and marketplaces are potential partners. The hard commercial questions are customer acquisition, willingness to pay and margin at low sales volume. Revenue-linked pricing and subscriptions remain open ideas.
+
+## Design decisions
+
+- **Discovery precedes this demo.** Imagine Claude drawing on what the person chooses to share about skills, interests, time and goals. It proposes a business and checks for fit. Start the playable prototype when that conversation has produced a brief.
+- **The living brief is an agreement.** Capture desired outcome, role, constraints, approvals and evidence of success. Claude can propose how to verify progress. In the full product a change should identify affected promises and update downstream work. Today the brief is fixed.
+- **Work is home.** Galen calls the recurring activity “tending.” On return, a person should recognize their business, see what changed and know whether they need to act. Show the storefront, product, order or message itself. Chat can be invoked on a specific item. Avoid making someone reconstruct state from a transcript.
+- **Make the handoff visible.** Starting should feel like the business begins moving. Keep visual continuity. Reveal independent work, then bring decisions forward as they become ready. Show dependencies honestly. Let completed work recede. Avoid artificial progress percentages and prolonged theatrical waiting.
+- **Keep it personal.** A maker should recognize her own taste and products. Names, colors, type, photos, prices, income goal and current UI are provisional. The one-slot rule matters because it changes what happens later.
+- **Design for the domain.** A maker needs commissions and photos. A neighborhood lawn service might need routes and recurring bookings. Start with one excellent experience. A general interface or multiple verticals can wait.
+
+## The demo in one breath
+
+Move from “That's my business” to “I just need to knit.”
+
+1. Read the agreement. Ten hours a week, one open commission, approvals before publishing or spending. The $500 monthly aspiration in the sample still needs a credible margin and capacity plan.
+2. Tap Start my business. Work appears. Pick sample sweater photos and approve one prepared Marlow identity in either order. The second action unlocks generation.
+3. Claude designs the actual responsive storefront in HTML and CSS and drafts the launch post. Galen explicitly chose model-designed pages. An earlier template-only proposal is obsolete. Keep checkout, authoritative product facts and permissions under application control.
+4. Inspect the result. Ask for a change in ordinary language and see its effect. Launch only with approval. The post remains a draft.
+5. A second person chooses a real item and size and gives a nickname on the demo shop. Return to the owner view. The next task is specific, for example “Knit a cream sweater for Wayne.” The shop closes commissions automatically. The original agreement has survived contact with a customer.
+6. Optionally simulate a second rush request. Show the proposed reply and why capacity matters. No message goes out.
+
+**The first sale is the ending to protect.** If the opening looks like a website generator, spend more of the demo after launch. Stay with the same maker. The broader vision can be illustrated with one later scene.
+
+## What is real today
+
+React, esbuild, Node and SQLite. No general agent framework. See src/app.jsx for Work and review sheets, src/catalog.js for facts and prompts, src/api.js for transitions, src/store.js for generated content isolation and local.mjs for the server. The owner cookie and shop ID serve different purposes. Version checks guard competing orders. Polling updates the owner view. Launch exposes a route on the current host. Localhost links work on that computer only.
+
+The brief, brand, images, timing and incoming inquiry are prepared. Live Claude calls generate the page, campaign, revision and reply when configured. Samples are labeled. Orders persist. Capacity enforcement is deterministic. No payments, ads, outbound communication, real browser operations or multi-day autonomous execution occur. This is an interaction prototype. It does not establish model readiness.
+
+## Next decisions, in order
+
+1. Let Galen use the current build. Capture his reactions before redesigning. Look closely at the transition into Work, whether the shop feels personally owned, and whether the first order lands emotionally.
+2. Verify the full mobile loop and deployment early. Two independent sessions, both approval orders, a revision, refresh, competing buyers, failed generation and reset. Check generated prices, product labels, availability and checkout controls. Preserve the last good draft. Protect paid calls and owner data before exposing a hosted demo.
+3. If the capability still feels abstract, sketch an established business interrupted by a change. “I'm away next week.” Show which existing promise is at risk, how future availability and promotion change, and the one decision requiring the maker. Label speculative screens. A robot fleet, other verticals, onboarding build, banking, formation, real ads and a general autonomous runtime all expand scope.
+4. For production, discuss durable jobs, event triggers, permission checks, idempotent writes, verification, budget limits, recovery, audit history and escalation. Keep hard limits in software. Test whether new model judgment actually reduces supervision across unfamiliar cases.
+
+Preserve the pace of a small design experiment. Make narrow, reversible changes. Commit meaningful increments and report exactly what was tested.
