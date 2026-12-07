@@ -84,6 +84,14 @@ try {
   assert.equal(await p.locator(".job").count(), 0);
   assert.equal(await p.locator(".homeCard").count(), 2);
   assert.equal((await p.locator("nav").innerText()).trim(), "");
+  assert.equal(
+    await p.locator(".mine .cardHint").innerText(),
+    "Unlocks 2 tasks",
+  );
+  assert.equal(
+    await p.locator(".theirs .cardHint").innerText(),
+    "Waiting on 1 task from you",
+  );
   await shot("work");
   await p.locator(".ledger button").last().click();
   await p.getByText("No orders recorded yet.").waitFor();
@@ -147,6 +155,8 @@ try {
   await p.route("**/api/run", async (route) => {
     const response = await route.fetch();
     const json = await response.json();
+    json.workspace.tasks.find((t) => t.id === "invite").title =
+      "Write an invitation for your first students";
     json.workspace.tasks.unshift(
       { id: "date", title: "Choose a date", assignee: "owner", dependsOn: [] },
       {
@@ -162,10 +172,30 @@ try {
   await p.locator('.mine [data-depth="3"]').waitFor();
   assert.match(await p.locator(".mine .cardTop").innerText(), /3 ready/);
   assert.equal(
-    await p.locator(".mine .homeCard").innerText(),
+    await p.locator(".mine .cardAction").innerText(),
     "Choose a first project",
   );
-  await shot("stack");
+  for (const [width, height] of [
+    [390, 844],
+    [320, 680],
+  ]) {
+    await p.setViewportSize({ width, height });
+    const sizes = await p.locator(".homeCard").evaluateAll((cards) =>
+      cards.map((card) => ({
+        height: card.offsetHeight,
+        title: card.querySelector(".cardAction").offsetHeight,
+      })),
+    );
+    assert.equal(sizes[0].height, sizes[1].height);
+    if (width === 390) assert.ok(sizes[0].title < sizes[1].title);
+    if (width === 320) {
+      await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const card = await p.locator(".theirs .homeCard").boundingBox();
+      const dock = await p.locator(".dock").boundingBox();
+      assert.ok(card.y + card.height <= dock.y);
+    }
+    await shot("stack" + width);
+  }
   await p.locator(".mine .cardTop").click();
   assert.match(
     await p.locator(".job").first().innerText(),

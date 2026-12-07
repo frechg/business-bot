@@ -212,12 +212,13 @@ function HomeCard({ who, w, visit, open }) {
           className="homeCard"
           onClick={() => (info.task ? open(info.task) : visit(who))}
         >
-          <span className="cardAction">{info.text}</span>
-          {info.highlight ? (
-            <MessageCircle aria-hidden="true" />
-          ) : (
-            <ArrowRight aria-hidden="true" />
-          )}
+          <span className="cardCopy">
+            <span className="cardAction">{info.text}</span>
+            <span className="cardHint">{info.hint}</span>
+          </span>
+          <span className="cardIcon" aria-hidden="true">
+            {info.highlight ? <MessageCircle /> : <ArrowRight />}
+          </span>
         </button>
       </div>
     </section>

@@ -1,4 +1,4 @@
-import { status } from "./briefs.js";
+import { blocked, status } from "./briefs.js";
 
 export function customers(orders) {
   const people = new Map();
@@ -10,7 +10,20 @@ export function customers(orders) {
   return [...people.values()];
 }
 
-export function workGroups(tasks, who) {
+function unlockCounts(tasks) {
+  // A task releases work immediately when it is the last unfinished prerequisite.
+  const unfinished = new Set(tasks.filter((t) => !t.done).map((t) => t.id));
+  const releases = new Map();
+  for (const t of tasks) {
+    if (t.done) continue;
+    const pending = t.dependsOn.filter((id) => unfinished.has(id));
+    if (pending.length === 1)
+      releases.set(pending[0], (releases.get(pending[0]) || 0) + 1);
+  }
+  return releases;
+}
+
+export function workGroups(tasks, who, releases = unlockCounts(tasks)) {
   const mine = who === "owner";
   const groups = mine
     ? ["Ready", "Waiting", "Completed"]
@@ -36,16 +49,6 @@ export function workGroups(tasks, who) {
           : st;
     rows[group].push(t);
   }
-  // A task releases work immediately when it is the last unfinished prerequisite.
-  // Equal scores retain the planner's order, including in the full list.
-  const unfinished = new Set(tasks.filter((t) => !t.done).map((t) => t.id));
-  const releases = new Map();
-  for (const t of tasks) {
-    if (t.done) continue;
-    const pending = t.dependsOn.filter((id) => unfinished.has(id));
-    if (pending.length === 1)
-      releases.set(pending[0], (releases.get(pending[0]) || 0) + 1);
-  }
   for (const name of ["Ready", "In progress", "Needs attention"])
     rows[name]?.sort(
       (a, b) => (releases.get(b.id) || 0) - (releases.get(a.id) || 0),
@@ -53,8 +56,23 @@ export function workGroups(tasks, who) {
   return Object.entries(rows).filter(([, items]) => items.length);
 }
 
+function taskHint(task, tasks, paused, unlocks) {
+  const state = status(task, tasks);
+  if (state === "Retry") return "Open to retry";
+  if (state === "For review") return "Review Claude’s draft";
+  if (task.assignee === "claude" && paused && state === "Ready")
+    return "Paused after brief changes";
+  if (unlocks)
+    return "Unlocks " + unlocks + (unlocks === 1 ? " task" : " tasks");
+  if (task.assignee === "owner") return "Talk it through with Claude";
+  return state === "Drafting"
+    ? "Claude is preparing a draft"
+    : "View task details";
+}
+
 export function workSummary(tasks, who, paused) {
-  const groups = Object.fromEntries(workGroups(tasks, who));
+  const releases = unlockCounts(tasks);
+  const groups = Object.fromEntries(workGroups(tasks, who, releases));
   const active = groups["In progress"] || [],
     ready = groups.Ready || [],
     attention = groups["Needs attention"] || [];
@@ -72,6 +90,7 @@ export function workSummary(tasks, who, paused) {
           : "ready";
     const more = current.length - count;
     return {
+      hint: taskHint(first, tasks, paused, releases.get(first.id)),
       label: count + " " + state + (more ? " · " + more + " more" : ""),
       text: first.title,
       task: first.id,
@@ -81,19 +100,32 @@ export function workSummary(tasks, who, paused) {
     };
   }
   if (mine)
-    return { label: "All caught up", text: "Nothing needs you right now." };
-  if (groups.Waiting)
     return {
+      label: "All caught up",
+      text: "Nothing needs you right now.",
+      hint: "View your tasks",
+    };
+  if (groups.Waiting) {
+    const pending = blocked(groups.Waiting[0], tasks);
+    const fromYou = pending.every((t) => t.assignee === "owner");
+    return {
+      hint:
+        "Waiting on " +
+        pending.length +
+        (pending.length === 1 ? " task" : " tasks") +
+        (fromYou ? " from you" : ""),
       label: groups.Waiting.length + " waiting",
       text: groups.Waiting[0].title,
       task: groups.Waiting[0].id,
       count: groups.Waiting.length,
     };
+  }
   const finished =
     (groups["Handled by Claude"] || []).length +
     (groups.Completed || []).length;
   return {
     label: "Caught up",
+    hint: "View Claude’s work",
     text: finished
       ? finished + (finished === 1 ? " task complete" : " tasks complete")
       : "Nothing on my side yet.",

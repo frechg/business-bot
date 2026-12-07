@@ -742,15 +742,39 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 18px 17px;
-  min-height: 68px;
+  gap: 12px;
+  padding: 12px 16px;
+  min-height: 104px;
   border: 1px solid var(--line);
   border-radius: 19px;
   background: var(--face);
 }
-.homeCard svg {
+.cardCopy {
+  min-width: 0;
+}
+.cardHint {
+  display: block;
+  margin-top: 7px;
+  font-size: 14px;
+  line-height: 19px;
+  color: #685e54;
+}
+.cardIcon {
+  display: grid;
+  place-items: center;
   flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #f6f1eb;
+}
+.highlighted .cardIcon {
+  background: #f2d9c5;
+}
+.highlighted .cardHint {
+  color: #864222;
+}
+.homeCard svg {
   width: 19px;
   color: var(--sub);
 }
@@ -826,7 +850,8 @@
     padding: 12px 2px 3px;
   }
   .homeCard {
-    padding: 12px 15px;
+    padding: 10px 14px;
+    min-height: 96px;
   }
   .cardAction {
     font-size: 20px;
