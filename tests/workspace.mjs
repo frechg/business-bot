@@ -20,7 +20,8 @@ const shot = async (name) => {
 try {
   await p.goto(base);
   await p.getByText("A knitwear studio", { exact: true }).waitFor();
-  assert.equal(await p.title(), "Talus");
+  assert.equal(await p.title(), "Your business");
+  assert.equal((await p.locator(".mast").innerText()).trim(), "✳");
   assert.equal(await p.getByText("Your first business").count(), 0);
   await shot("landing");
   await p.getByText("A knitwear studio", { exact: true }).click();

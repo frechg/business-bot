@@ -295,7 +295,7 @@ function Records({ w, orders, page, chat, sample }) {
       <h1>{title}</h1>
       <p>
         {orders.length
-          ? "These are the " + noun + "s you’ve recorded in Talus."
+          ? "These are the " + noun + "s you’ve recorded."
           : "No " + noun + "s recorded yet."}{" "}
         {people ? "Matching names are grouped together." : ""}
       </p>
@@ -835,8 +835,8 @@ export function Workspace({ s, send, update, refresh }) {
                 <ArrowLeft />
               </button>
             ) : (
-              <span className="word">
-                <i>✳</i> Talus
+              <span className="star" aria-hidden="true">
+                ✳
               </span>
             )}
             <button

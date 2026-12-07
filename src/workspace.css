@@ -39,7 +39,6 @@
 .mast,
 .line,
 .sheetHead,
-.word,
 .job,
 .idea,
 .pill,
@@ -75,13 +74,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.word {
-  font: 22px Georgia;
-  letter-spacing: -0.6px;
-  gap: 8px;
-}
-.star,
-.word i {
+.star {
   font: 32px Georgia;
   color: #bf5732;
 }

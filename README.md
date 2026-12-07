@@ -1,4 +1,4 @@
-# Talus
+# Business delegation prototype
 
 A mobile web experiment in delegating a small business. The owner chooses the work she wants to keep. The first order shows whether the shop respects that agreement.
 
@@ -10,11 +10,11 @@ Use the same hostname throughout to retain the owner cookie.
 
 1. Choose a sweater studio or knitting lessons. The discovery card is reserved for later. Revise the brief through conversation with Claude. The pinned card opens the brief while the composer stays in place. State a decision in brief chat to update the affected fields, or explicitly request a brief change from another chat. A saved change lists the updated fields.
 2. Get started approves the current brief. Claude proposes tasks, owners, dependencies and completion criteria. Home shows the first objective, customer and order counts, and a short update. Tap a heading or count for the full list. The top card opens your task conversation or Claude’s task details. Extra card edges indicate more work in the stack. Claude’s star turns while drafts run, unless reduced motion is enabled.
-3. Tap a ready owner task to open its conversation. Claude asks one focused question. Reply, then tap Mark complete. Talus saves the outcome and releases dependent work. Reopen the task to read the exchange. Claude can finish internal decisions and writing independently. Look under Handled by Claude to inspect them. External operations are proposals only.
+3. Tap a ready owner task to open its conversation. Claude asks one focused question. Reply, then tap Mark complete. The app saves the outcome and releases dependent work. Reopen the task to read the exchange. Claude can finish internal decisions and writing independently. Look under Handled by Claude to inspect them. External operations are proposals only.
 4. Business contains the latest brief and tasks with drafts or results. The bottom composer opens the main, task or brief conversation depending on location. A photo is compressed and sent for one turn only. Dictation depends on browser support and microphone permission.
 5. Use the top-left menu to make a new plan from the current brief and its conversation. Previous plans retain their own tasks and chats. Switch back from the same menu or download the active brief and tasks as JSON. Reset leaves both the planner and Marlow run in this browser. For simultaneous comparisons use separate browser profiles. Editing the brief after launch leaves the existing plan intact and pauses automatic drafts while it differs from the approved version.
 
-Live planning requests structured task data from Claude. Talus checks required fields, distinct task IDs and dependencies before starting work. If planning fails, Try again reuses the saved brief.
+Live planning requests structured task data from Claude. The app checks required fields, distinct task IDs and dependencies before starting work. If planning fails, Try again reuses the saved brief.
 
 API mode uses credits for chat, planning and drafts. For a predictable walkthrough, select the example plan in settings before starting. Without a key, the brief is read-only. Example owner conversations use prepared questions and save typed answers locally. Other chats require the API. Example plans do not adapt to edits. The settings switch affects planning and drafts only.
 
