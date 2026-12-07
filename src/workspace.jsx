@@ -113,70 +113,26 @@ function Landing({ choose, w, busy }) {
     </section>
   );
 }
-function Brief({ b, save, busy, changed, editing }) {
-  const [edit, setEdit] = useS(null);
-  function set(v) {
-    setEdit(v);
-    editing(!!v);
-  }
+function Brief({ b, changed }) {
   return (
     <article className="paper">
-      {edit ? (
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (await save(edit)) set(null);
-          }}
-        >
-          <h2>Edit brief</h2>
-          {Object.entries(fields).map(([k, v]) => (
-            <label key={k}>
-              {v}
-              <textarea
-                required
-                maxLength={k === "title" ? 100 : 700}
-                value={edit[k]}
-                onChange={(e) => set({ ...edit, [k]: e.target.value })}
-              />
-            </label>
-          ))}
-          <button className="primary" disabled={busy}>
-            Save brief
-          </button>
-          <button type="button" className="secondary" onClick={() => set(null)}>
-            Cancel
-          </button>
-        </form>
-      ) : (
-        <>
-          <div className="line">
-            <span className="kicker">Business brief</span>
-            <button
-              className="textBtn"
-              disabled={busy}
-              onClick={() => set({ ...b })}
-            >
-              Edit brief
-            </button>
-          </div>
-          <h2>{b.title}</h2>
-          <p>{b.offer}</p>
-          {changed && (
-            <p className="notice">
-              Your existing plan still follows the original brief. New
-              conversations use this version.
-            </p>
-          )}
-          {Object.entries(fields)
-            .slice(2)
-            .map(([k, v]) => (
-              <section key={k}>
-                <b>{v}</b>
-                <p>{b[k]}</p>
-              </section>
-            ))}
-        </>
+      <span className="kicker">Business brief</span>
+      <h2>{b.title}</h2>
+      <p>{b.offer}</p>
+      {changed && (
+        <p className="notice">
+          Your existing plan still follows the original brief. New conversations
+          use this version.
+        </p>
       )}
+      {Object.entries(fields)
+        .slice(2)
+        .map(([k, v]) => (
+          <section key={k}>
+            <b>{v}</b>
+            <p>{b[k]}</p>
+          </section>
+        ))}
     </article>
   );
 }
@@ -584,8 +540,7 @@ export function Workspace({ s, send, update, refresh }) {
     [busy, B] = useS(""),
     [error, E] = useS(""),
     [starting, A] = useS(false),
-    [closing, C] = useS(false),
-    [editing, F] = useS(false);
+    [closing, C] = useS(false);
   const lock = useRef(false),
     threadEnd = useRef(),
     history = useRef([]);
@@ -616,8 +571,6 @@ export function Workspace({ s, send, update, refresh }) {
     go("");
   }
   function dismiss() {
-    if (editing && !confirm("Discard unsaved brief edits?")) return;
-    F(false);
     C(true);
     setTimeout(
       () => {
@@ -632,10 +585,6 @@ export function Workspace({ s, send, update, refresh }) {
     initial = "type",
     k = task ? "task:" + task.id : page === "brief" ? "brief" : "main",
   ) {
-    if (editing) {
-      E("Save or cancel your edits before opening chat.");
-      return;
-    }
     E("");
     I(false);
     S({ key: k, initial });
@@ -688,7 +637,7 @@ export function Workspace({ s, send, update, refresh }) {
     if (await act("choose", { idea })) chat("none", "brief");
   }
   async function start() {
-    if (editing || busy) return;
+    if (busy) return;
     switchTab("work");
     A(true);
     dismiss();
@@ -706,16 +655,7 @@ export function Workspace({ s, send, update, refresh }) {
       {error}
     </div>
   );
-  const briefView = w && (
-    <Brief
-      key={JSON.stringify(w.brief)}
-      b={w.brief}
-      busy={!!busy}
-      changed={w.changed}
-      editing={F}
-      save={(b) => act("edit", { brief: b })}
-    />
-  );
+  const briefView = w && <Brief b={w.brief} changed={w.changed} />;
   const detail = task || page === "brief";
   return (
     <main className={"mobile " + (sheet && !closing ? "chatOpen" : "")}>
@@ -725,8 +665,6 @@ export function Workspace({ s, send, update, refresh }) {
             className="round"
             aria-label="Back"
             onClick={() => {
-              if (editing && !confirm("Discard edits?")) return;
-              F(false);
               go(history.current.pop() || "");
             }}
           >
@@ -832,8 +770,6 @@ export function Workspace({ s, send, update, refresh }) {
                 aria-label={label}
                 aria-current={tab === id ? "page" : undefined}
                 onClick={() => {
-                  if (editing && !confirm("Discard edits?")) return;
-                  F(false);
                   switchTab(id);
                 }}
               >
@@ -852,7 +788,7 @@ export function Workspace({ s, send, update, refresh }) {
             </div>
             <p>
               {sample
-                ? "Sample mode. Edit briefs directly and explore example tasks."
+                ? "Sample mode uses fixed briefs and example tasks."
                 : "Claude creates a plan and starts drafting wherever it can."}
             </p>
             <p>
@@ -901,7 +837,6 @@ export function Workspace({ s, send, update, refresh }) {
                     (await act("reset"))
                   ) {
                     M(false);
-                    F(false);
                     setExample(false);
                     switchTab("work");
                   }
@@ -924,8 +859,6 @@ export function Workspace({ s, send, update, refresh }) {
                   className="round"
                   aria-label="Back to chat"
                   onClick={() => {
-                    if (editing && !confirm("Discard edits?")) return;
-                    F(false);
                     I(false);
                   }}
                 >
@@ -961,11 +894,7 @@ export function Workspace({ s, send, update, refresh }) {
                   </button>
                 )}
                 {!started && !starting && (
-                  <button
-                    className="primary"
-                    disabled={!!busy || editing}
-                    onClick={start}
-                  >
+                  <button className="primary" disabled={!!busy} onClick={start}>
                     Get started <ArrowRight />
                   </button>
                 )}
@@ -974,13 +903,11 @@ export function Workspace({ s, send, update, refresh }) {
             <div className="viewport">
               <div className={"track " + (inside ? "shift" : "")}>
                 <div className="thread" inert={inside}>
-                  <span className="kicker">
-                    {sample ? "Sample mode" : "Claude"}
-                  </span>
+                  {sample && <span className="kicker">Sample mode</span>}
                   <div className="bubble assistant">
                     {brief
                       ? sample
-                        ? "Open the brief to review or edit it."
+                        ? "Open the brief to review it before getting started."
                         : started
                           ? "Tell me what you’d like to change in the brief. Your existing tasks will stay as they are."
                           : "I’ve put together a first brief. Tell me what you’d like to change and I’ll update it here."
@@ -1019,16 +946,7 @@ export function Workspace({ s, send, update, refresh }) {
                   <div ref={threadEnd} />
                 </div>
                 <div className="briefPane" inert={!inside}>
-                  {(brief || inside) && (
-                    <Brief
-                      key={JSON.stringify(w.brief) + inside}
-                      b={w.brief}
-                      busy={!!busy}
-                      changed={w.changed}
-                      editing={F}
-                      save={(b) => act("edit", { brief: b })}
-                    />
-                  )}
+                  {(brief || inside) && briefView}
                 </div>
               </div>
             </div>
@@ -1038,11 +956,7 @@ export function Workspace({ s, send, update, refresh }) {
               </div>
             )}
             {inside && !responding && messages.length > 0 && (
-              <button
-                className="feedback"
-                disabled={editing}
-                onClick={() => I(false)}
-              >
+              <button className="feedback" onClick={() => I(false)}>
                 {messages.at(-1).updated
                   ? "Updated " +
                     (messages
@@ -1054,15 +968,11 @@ export function Workspace({ s, send, update, refresh }) {
                 Read conversation <ChevronRight />
               </button>
             )}
-            {editing && (
-              <small className="feedback">
-                Save or cancel your manual edits to chat.
-              </small>
-            )}
             {sample && (
               <small className="feedback">
-                Chat requires Claude API access.{" "}
-                {brief ? "Use Edit brief to make changes." : ""}
+                {brief
+                  ? "The brief is read-only in sample mode."
+                  : "Chat is unavailable in sample mode."}
               </small>
             )}
             {err}
@@ -1070,7 +980,7 @@ export function Workspace({ s, send, update, refresh }) {
               initial={sheet.initial}
               scope={scope}
               busy={!!busy}
-              disabled={sample || editing}
+              disabled={sample}
               submit={async (message, image) => {
                 setPending({
                   thread: key,

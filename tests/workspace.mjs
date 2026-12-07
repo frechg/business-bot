@@ -32,15 +32,13 @@ try {
   const composer = p.getByLabel("Message Claude");
   const y = (await composer.boundingBox()).y;
   await p.getByRole("button", { name: "View brief" }).click();
-  await p.getByText("Edit brief", { exact: true }).waitFor();
+  await p.locator(".briefPane").getByText("First objective").waitFor();
+  assert.equal(await p.locator(".paper button, .paper textarea").count(), 0);
   await p
     .locator(".track")
     .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   assert.equal((await composer.boundingBox()).y, y);
   await shot("brief");
-  await click("Edit brief");
-  await p.getByLabel("First objective").fill("Sell one cream sweater");
-  await click("Save brief");
   await click("Back to chat");
   await click("Close");
   await p.locator("dialog").waitFor({ state: "hidden" });
@@ -48,7 +46,9 @@ try {
   await click("Get started");
   await p.getByText("Choose your first collection", { exact: true }).waitFor();
   await p.getByText("For review", { exact: true }).first().waitFor();
-  await p.getByRole("heading", { name: "Sell one cream sweater" }).waitFor();
+  await p
+    .getByRole("heading", { name: "Get my first sweater order" })
+    .waitFor();
   assert.equal((await p.locator("nav").innerText()).trim(), "");
   await shot("work");
   await p.getByText("Choose your first collection", { exact: true }).click();
@@ -76,7 +76,7 @@ try {
   await p.locator("dialog").waitFor({ state: "hidden" });
   await click("Work");
   await p.reload();
-  await p.getByText("Sell one cream sweater", { exact: true }).waitFor();
+  await p.getByText("Get my first sweater order", { exact: true }).waitFor();
   await click("Demo settings");
   p.once("dialog", (d) => d.accept());
   await click("Start a fresh demo");

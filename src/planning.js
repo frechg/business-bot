@@ -291,7 +291,7 @@ async function draft(db, id, w, key, ask) {
     return true;
   });
 }
-export const actions = ["choose", "edit", "plan", "chat", "finish", "draft"];
+export const actions = ["choose", "plan", "chat", "finish", "draft"];
 export async function workspace({
   db,
   s,
@@ -317,15 +317,7 @@ export async function workspace({
         ? w
         : { idea: data.idea, brief: ideas[data.idea], threads: {} };
   } else if (!w) return bad();
-  else if (a === "edit" && !w.planning) {
-    try {
-      w.brief = readBrief(data.brief);
-    } catch {
-      return bad();
-    }
-    w.changed =
-      !!w.tasks && JSON.stringify(w.brief) !== JSON.stringify(w.approved);
-  } else if (a === "plan" && !w.tasks && (!w.planning || expired(w.planning))) {
+  else if (a === "plan" && !w.tasks && (!w.planning || expired(w.planning))) {
     Object.assign(w, {
       approved: w.brief,
       planning: Date.now(),
@@ -338,11 +330,7 @@ export async function workspace({
     if (!task && !["brief", "main"].includes(key)) return bad();
     const message = String(data.message || "").trim();
     if (!message || message.length > 2000) return bad();
-    if (sample)
-      return fail(
-        400,
-        "Live chat needs Claude. Use Edit brief or add a task result directly.",
-      );
+    if (sample) return fail(400, "Chat requires Claude API access.");
     const history = w.threads[key] || [];
     let reply, brief;
     try {
