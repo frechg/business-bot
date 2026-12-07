@@ -165,3 +165,84 @@ test("chat merges just the changed brief fields, including from main, and report
   });
   assert.equal(same.threads.brief.at(-1).updated, false);
 });
+
+test("owner chat carries corrections forward only on completion, while private decisions unlock work without sign-off", async () => {
+  let openings = 0;
+  const call = session((prompt) => {
+    if (prompt.startsWith("Plan"))
+      return {
+        tasks: [
+          task("offering", [], "owner"),
+          { ...task("channel"), internal: true },
+          { ...task("copy", ["offering", "channel"]), internal: true },
+          task("permission", ["copy"], "owner"),
+          { ...task("publish", ["permission"]), internal: false },
+        ],
+      };
+    if (prompt.startsWith("Open a conversation")) {
+      openings++;
+      return { question: "Which sweater would you enjoy making?" };
+    }
+    if (prompt.startsWith("You are Claude"))
+      return {
+        reply: "Got it.",
+        notes: prompt.includes("Actually cream") ? "Cream only" : "Rust only",
+      };
+    if (prompt.includes('"id":"copy","title":"copy","description"')) {
+      assert.match(prompt, /Cream only/);
+      assert.match(prompt, /Use the local knitting circle/);
+    }
+    return {
+      draft: "Prepared",
+      decision: "Use the local knitting circle",
+      complete: true,
+    };
+  });
+  await call();
+  await call("choose", { idea: "studio" });
+  await call("plan");
+  await until(call, (w) => w.tasks?.[1].automatic);
+  await call("openTask", { id: "permission" }, 400);
+  await call("openTask", { id: "offering" });
+  await call("openTask", { id: "offering" });
+  assert.equal(openings, 1);
+  await call("chat", { thread: "task:offering", message: "Rust" });
+  let w = await call("chat", {
+    thread: "task:offering",
+    message: "Actually cream",
+  });
+  assert.equal(w.tasks[0].done, undefined);
+  assert.equal(status(w.tasks[2], w.tasks), "Waiting");
+  await call("finish", { id: "offering" });
+  w = await until(call, (w) => w.tasks[2].automatic);
+  assert.equal(w.tasks[0].result, "Cream only");
+  assert.equal(status(w.tasks[3], w.tasks), "Ready");
+  assert.equal(w.tasks[4].output, undefined);
+  await call("finish", { id: "permission" });
+  w = await until(call, (w) => w.tasks[4].output);
+  assert.equal(w.tasks[4].done, undefined);
+  await call("chat", { thread: "task:offering", message: "late" }, 400);
+});
+test("trying a new plan keeps the brief and restores the original task conversation", async () => {
+  let plans = 0;
+  const call = session((prompt) =>
+    prompt.startsWith("Plan")
+      ? { tasks: [task("ask-" + ++plans, [], "owner")] }
+      : { question: "What would you like to make?" },
+  );
+  await call();
+  await call("choose", { idea: "studio" });
+  await call("plan");
+  await until(call, (w) => w.tasks);
+  await call("openTask", { id: "ask-1" });
+  await call("replan");
+  let w = await until(call, (w) => w.tasks);
+  assert.deepEqual(w.brief, ideas.studio);
+  assert.equal(w.tasks[0].id, "ask-2");
+  assert.equal(w.threads["task:ask-1"], undefined);
+  w = await call("restorePlan", { index: 0 });
+  assert.equal(w.tasks[0].id, "ask-1");
+  assert.match(w.threads["task:ask-1"][0].text, /make/);
+  w = await call("restorePlan", { index: 0 });
+  assert.equal(w.tasks[0].id, "ask-2");
+});

@@ -163,7 +163,11 @@ function TaskRow({ t, tasks, open, i = 0 }) {
               " · Waiting for “" +
               wait.map((x) => x.title).join("” and “") +
               "”"
-            : st}
+            : t.automatic
+              ? t.result?.length <= 170
+                ? t.result
+                : "Handled by Claude"
+              : st}
         </small>
       </span>
       <ChevronRight />
@@ -176,21 +180,15 @@ function Work({ w, open, act, busy, starting }) {
     groups = [
       [
         "For you",
-        (t) =>
-          !t.done &&
-          !blocked(t, tasks).length &&
-          (t.assignee === "owner" || t.output),
+        (t) => !t.done && !blocked(t, tasks).length && t.assignee === "owner",
       ],
       [
         "Claude’s work",
-        (t) =>
-          !t.done &&
-          !blocked(t, tasks).length &&
-          t.assignee === "claude" &&
-          !t.output,
+        (t) => !t.done && !blocked(t, tasks).length && t.assignee === "claude",
       ],
+      ["Handled by Claude", (t) => t.automatic],
       ["Waiting", (t) => !t.done && blocked(t, tasks).length],
-      ["Completed", (t) => t.done],
+      ["Completed", (t) => t.done && !t.automatic],
     ];
   return (
     <section className="workView">
@@ -244,10 +242,7 @@ function Work({ w, open, act, busy, starting }) {
             tasks
               .filter((t) => t.assignee === "claude" && !t.done)
               .every((t) => blocked(t, tasks).length > 0) && (
-              <p className="waitingNote">
-                Claude is waiting on earlier tasks. Open a task to see what it
-                unlocks.
-              </p>
+              <p className="waitingNote">Claude is waiting on earlier tasks.</p>
             )}
           {w.changed && (
             <p className="notice">
@@ -282,8 +277,7 @@ function Work({ w, open, act, busy, starting }) {
   );
 }
 function Detail({ t, tasks, open, act, busy, sample, chat }) {
-  const [result, set] = useS(""),
-    waiting = blocked(t, tasks),
+  const waiting = blocked(t, tasks),
     next = tasks.filter((x) => x.dependsOn.includes(t.id)),
     st = status(t, tasks);
   return (
@@ -298,12 +292,13 @@ function Detail({ t, tasks, open, act, busy, sample, chat }) {
       {t.output && (
         <div className="draft">
           <span className="kicker">
-            {sample ? "Sample draft" : "Claude’s draft"} · For review
+            {sample ? "Example" : "Claude’s work"} ·{" "}
+            {t.done ? "Completed" : "For review"}
           </span>
           <p>{t.output}</p>
         </div>
       )}
-      {t.result && (
+      {t.result && !t.automatic && t.result !== t.output && (
         <>
           <h3>Your result</h3>
           <p>{t.result}</p>
@@ -331,19 +326,10 @@ function Detail({ t, tasks, open, act, busy, sample, chat }) {
       </button>
       {!t.done && !waiting.length && st !== "Drafting" && (
         <>
-          <label className="result">
-            Record a decision or result
-            <textarea
-              maxLength={1200}
-              value={result}
-              onChange={(e) => set(e.target.value)}
-              placeholder="What should the next task know?"
-            />
-          </label>
           <button
             className="primary"
             disabled={busy}
-            onClick={() => act("finish", { id: t.id, result })}
+            onClick={() => act("finish", { id: t.id })}
           >
             Mark complete
           </button>
@@ -392,7 +378,15 @@ function Thinking() {
     </div>
   );
 }
-function Composer({ submit, busy, disabled, initial, scope }) {
+function Composer({
+  submit,
+  busy,
+  disabled,
+  initial,
+  scope,
+  textOnly,
+  onDraft,
+}) {
   const [text, set] = useS(""),
     [image, pic] = useS(""),
     [note, N] = useS(""),
@@ -406,6 +400,10 @@ function Composer({ submit, busy, disabled, initial, scope }) {
     if (initial === "type") input.current.focus();
     return () => speech.current?.abort();
   }, []);
+  useEffect(() => {
+    onDraft(!!(text.trim() || image));
+    return () => onDraft(false);
+  }, [text, image, onDraft]);
   function voice() {
     if (listening) {
       speech.current?.stop();
@@ -478,7 +476,7 @@ function Composer({ submit, busy, disabled, initial, scope }) {
         />
         <button
           type="button"
-          disabled={busy || disabled}
+          disabled={busy || disabled || textOnly}
           aria-label="Attach photo"
           onClick={() => file.current.click()}
         >
@@ -492,7 +490,9 @@ function Composer({ submit, busy, disabled, initial, scope }) {
           placeholder={
             scope === "the brief"
               ? "Ask Claude to change the brief…"
-              : "Ask about " + scope
+              : scope === "reply"
+                ? "Reply to Claude…"
+                : "Ask about " + scope
           }
           maxLength={2000}
           value={text}
@@ -529,6 +529,7 @@ export function Workspace({ s, send, update, refresh }) {
   const w = s.workspace,
     started = !!w?.approved,
     sample = s.mode === "Sample";
+  const [unsent, setUnsent] = useS(false);
   const [pending, setPending] = useS(null);
   const [example, setExample] = useS(false);
   const [tab, T] = useS("work"),
@@ -545,6 +546,9 @@ export function Workspace({ s, send, update, refresh }) {
     history = useRef([]);
   const task = w?.tasks?.find((t) => "task:" + t.id === page),
     key = sheet?.key,
+    conversation = w?.tasks?.find((t) => "task:" + t.id === key),
+    ownerTask = conversation?.assignee === "owner" ? conversation : null,
+    waitingOn = ownerTask ? blocked(ownerTask, w.tasks) : [],
     brief = key === "brief",
     messages = w?.threads[key] || [],
     responding =
@@ -561,6 +565,18 @@ export function Workspace({ s, send, update, refresh }) {
     E("");
   }
   function open(id) {
+    const selected = w.tasks.find((t) => t.id === id);
+    if (selected?.assignee === "owner") {
+      const thread = "task:" + id;
+      chat("none", thread);
+      if (
+        !selected.done &&
+        !blocked(selected, w.tasks).length &&
+        !w.threads[thread]?.length
+      )
+        act("openTask", { id });
+      return;
+    }
     history.current.push(page);
     go("task:" + id);
   }
@@ -600,7 +616,7 @@ export function Workspace({ s, send, update, refresh }) {
       } catch (e) {
         // A parallel draft may have advanced the row version while this task was open.
         if (
-          !["finish", "draft"].includes(action) ||
+          !["finish", "draft", "openTask", "chat"].includes(action) ||
           !e.message.includes("changed")
         )
           throw e;
@@ -608,6 +624,11 @@ export function Workspace({ s, send, update, refresh }) {
         const target = (x) => x.workspace?.tasks?.find((t) => t.id === data.id);
         if (
           current.id !== s.id ||
+          (action === "chat" &&
+            (JSON.stringify(current.workspace?.brief) !==
+              JSON.stringify(w.brief) ||
+              JSON.stringify(current.workspace?.threads[data.thread]) !==
+                JSON.stringify(w.threads[data.thread]))) ||
           JSON.stringify(target(current)) !== JSON.stringify(target(s))
         )
           throw e;
@@ -647,7 +668,10 @@ export function Workspace({ s, send, update, refresh }) {
     A(false);
   }
   useEffect(() => {
-    if (!inside) threadEnd.current?.scrollIntoView({ block: "nearest" });
+    if (!inside && threadEnd.current) {
+      const thread = threadEnd.current.parentElement;
+      thread.scrollTop = thread.scrollHeight;
+    }
   }, [messages.length, inside, key, responding]);
   const err = error && (
     <div className="error" role="alert">
@@ -663,7 +687,7 @@ export function Workspace({ s, send, update, refresh }) {
         {tabRoot ? (
           <>
             <button
-              className="menuButton"
+              className="round"
               aria-label="Open menu"
               aria-haspopup="dialog"
               onClick={() => M(true)}
@@ -822,6 +846,46 @@ export function Workspace({ s, send, update, refresh }) {
                 Download brief and plan
               </a>
             )}
+            {w?.tasks && !sample && (
+              <>
+                <button
+                  className="secondary"
+                  disabled={!!busy}
+                  onClick={async () => {
+                    if (await act("replan")) {
+                      M(false);
+                      switchTab("work");
+                    }
+                  }}
+                >
+                  Make a new plan from this brief
+                </button>
+                <small>
+                  Start fresh with the current brief. This plan and its
+                  conversations will stay available here.
+                </small>
+              </>
+            )}
+            {s.savedPlans?.length > 0 && (
+              <>
+                <h3>Previous plans</h3>
+                {s.savedPlans.map((plan, index) => (
+                  <button
+                    key={index}
+                    className="secondary"
+                    disabled={!!busy}
+                    onClick={async () => {
+                      if (await act("restorePlan", { index })) {
+                        M(false);
+                        switchTab("work");
+                      }
+                    }}
+                  >
+                    {plan.title} · {plan.count} tasks
+                  </button>
+                ))}
+              </>
+            )}
             <a className="secondary" href="/studio">
               Open Marlow demo
             </a>
@@ -871,10 +935,33 @@ export function Workspace({ s, send, update, refresh }) {
                   ? "Business brief"
                   : brief
                     ? "Your idea"
-                    : task?.title || "Your business"}
+                    : conversation?.title || "Your business"}
               </b>
               <Close on={dismiss} />
             </header>
+            {ownerTask && !inside && (
+              <div className="launch">
+                {ownerTask.done ? (
+                  <small>
+                    <Check /> Completed
+                  </small>
+                ) : waitingOn.length ? (
+                  <small>
+                    Waiting for {waitingOn.map((t) => t.title).join(", ")}
+                  </small>
+                ) : (
+                  <button
+                    className="primary"
+                    disabled={!!busy || unsent}
+                    onClick={async () => {
+                      if (await act("finish", { id: ownerTask.id })) dismiss();
+                    }}
+                  >
+                    Mark complete
+                  </button>
+                )}
+              </div>
+            )}
             {brief && (!inside || !started) && (
               <div className="launch">
                 {!inside && (
@@ -903,19 +990,39 @@ export function Workspace({ s, send, update, refresh }) {
               <div className={"track " + (inside ? "shift" : "")}>
                 <div className="thread" inert={inside}>
                   {sample && <span className="kicker">Sample mode</span>}
-                  <div className="bubble assistant">
-                    {brief
-                      ? sample
-                        ? "Open the brief to review it before getting started."
-                        : started
-                          ? "Tell me what you’d like to change in the brief. Your existing tasks will stay as they are."
-                          : "I’ve put together a first brief. Tell me what you’d like to change and I’ll update it here."
-                      : task
-                        ? "Let’s work through “" +
-                          task.title +
-                          "”. Record the outcome on the task when you’re ready."
-                        : "What would you like to work on? I can see your brief, plan and recorded results."}
-                  </div>
+                  {ownerTask ? (
+                    !messages.length &&
+                    (ownerTask.done ? (
+                      <div className="bubble assistant">
+                        {ownerTask.result || "This task is complete."}
+                      </div>
+                    ) : waitingOn.length ? (
+                      <div className="bubble assistant">
+                        I’ll come back to you when the earlier work is ready.
+                      </div>
+                    ) : busy === "openTask" ? (
+                      <Thinking />
+                    ) : (
+                      <button
+                        className="secondary"
+                        onClick={() => act("openTask", { id: ownerTask.id })}
+                      >
+                        Start conversation
+                      </button>
+                    ))
+                  ) : (
+                    <div className="bubble assistant">
+                      {brief
+                        ? sample
+                          ? "Open the brief to review it before getting started."
+                          : started
+                            ? "Tell me what you’d like to change in the brief. Your existing tasks will stay as they are."
+                            : "I’ve put together a first brief. Tell me what you’d like to change and I’ll update it here."
+                        : conversation
+                          ? "What would you like to discuss about this work?"
+                          : "What would you like to work on? I can see your brief, plan and recorded results."}
+                    </div>
+                  )}
                   {messages.map((m, i) => (
                     <div key={i} className={"bubble " + m.role}>
                       {m.image && <small>Photo shared for this turn</small>}
@@ -949,6 +1056,11 @@ export function Workspace({ s, send, update, refresh }) {
                 </div>
               </div>
             </div>
+            {ownerTask && unsent && (
+              <small className="feedback">
+                Send your reply before marking this complete.
+              </small>
+            )}
             {inside && responding && (
               <div className="inlineThinking">
                 <Thinking />
@@ -971,29 +1083,35 @@ export function Workspace({ s, send, update, refresh }) {
               <small className="feedback">
                 {brief
                   ? "The brief is read-only in sample mode."
-                  : "Chat is unavailable in sample mode."}
+                  : ownerTask
+                    ? "Example conversation · Answers are saved locally."
+                    : "Chat is unavailable in sample mode."}
               </small>
             )}
             {err}
-            <Composer
-              initial={sheet.initial}
-              scope={scope}
-              busy={!!busy}
-              disabled={sample}
-              submit={async (message, image) => {
-                setPending({
-                  thread: key,
-                  message,
-                  image: !!image,
-                  count: messages.length,
-                });
-                try {
-                  return await act("chat", { thread: key, message, image });
-                } finally {
-                  setPending(null);
-                }
-              }}
-            />
+            {(!ownerTask || (!ownerTask.done && !waitingOn.length)) && (
+              <Composer
+                onDraft={setUnsent}
+                initial={sheet.initial}
+                scope={ownerTask ? "reply" : scope}
+                busy={!!busy}
+                disabled={ownerTask ? !messages.length : sample}
+                textOnly={sample && !!ownerTask}
+                submit={async (message, image) => {
+                  setPending({
+                    thread: key,
+                    message,
+                    image: !!image,
+                    count: messages.length,
+                  });
+                  try {
+                    return await act("chat", { thread: key, message, image });
+                  } finally {
+                    setPending(null);
+                  }
+                }}
+              />
+            )}
           </section>
         </Modal>
       )}

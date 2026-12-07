@@ -28,7 +28,7 @@ export async function api(req,env){
  const shop=path.match(/^\/api\/shop\/([a-f0-9-]+)$/)
  if(!shop&&path!=='/api/run')return fail(404,'Missing')
  const row=await db.prepare(shop?'SELECT state FROM runs WHERE id=?':'SELECT state FROM runs WHERE owner=?').bind(shop?shop[1]:token||'').first()
- const view=s=>shop?{photos:s.photos,html:s.site.html,closed:!!s.order}:{...s,mode:modelMode(env)}
+ const view=({savedPlans=[],...s})=>shop?{photos:s.photos,html:s.site.html,closed:!!s.order}:{...s,mode:modelMode(env),savedPlans:savedPlans.map(w=>({title:w.brief.title,count:w.tasks.length}))}
  if(!shop&&(!row||data.action==='reset')){
  if(post&&data.action!=='reset')return fail(409,'Refresh your demo.')
  const secret=crypto.randomUUID(),s=fresh()

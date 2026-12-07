@@ -12,7 +12,7 @@ export function readBrief(b) {
 export function readPlan(rows) {
   if (!Array.isArray(rows) || !rows.length) invalid();
   const tasks = rows.map(
-    ({ id, title, description, assignee, dependsOn, completion }) => {
+    ({ id, title, description, assignee, dependsOn, completion, internal }) => {
       if (
         !/^[a-z0-9-]{1,50}$/.test(str(id)) ||
         !["owner", "claude"].includes(assignee) ||
@@ -25,6 +25,7 @@ export function readPlan(rows) {
         description: str(description),
         completion: str(completion),
         assignee,
+        internal: assignee === "claude" && internal === true,
         dependsOn: [...new Set(dependsOn)],
       };
     },
@@ -149,6 +150,7 @@ function example(lesson) {
       dependsOn,
       description,
       completion,
+      internal: assignee === "claude",
     }),
   );
 }
@@ -165,19 +167,35 @@ const samples = {
     "Start with someone who has already asked about a sweater you wore. A personal invitation lets you test interest without paying for ads or filling more than one slot.",
   copy: "I knit each sweater by hand, one commission at a time. Tell me your preferred size and I’ll confirm timing before we begin.",
 };
+const questions = {
+  collection:
+    "Which sweater would you most enjoy knitting for your first customer? A quick description is enough.",
+  photos:
+    "Do you have a photo of the piece you chose? A simple daylight shot is a good start.",
+  launch:
+    "Are you happy with the listing and where it will be shared, or would you change something first?",
+  order: "Has someone ordered a sweater? Tell me what you agreed to make.",
+  format:
+    "What would you enjoy teaching someone to knit for their very first project?",
+  book: "Have you agreed on a first lesson with a student? What did you settle on?",
+};
+const delegation = `Run the operations the owner delegated. Make reversible decisions yourself and give a short reason. Pick one concrete course, including where to sell, unless the brief reserves that choice. Do not hand back a menu of options or manufacture approvals. Owners keep their chosen work, personal preferences, physical actions and explicit permissions. Separate deciding where to list and drafting a listing from permission to actually publish, spend or contact someone. Respect every constraint. Avoid invented facts and promises.`;
 const planPrompt = (b) =>
-  `Plan the first objective of this business from scratch. Decide the actual work yourself, including operational or external work if needed. Do not assume the business needs a website. Respect the owner's role and approvals. Give concrete, individually useful tasks, independent where possible. Include reaching the objective. Only require genuine prerequisites. Return JSON {"tasks":[{"id":"unique-lowercase-slug","title":"short action","description":"why and what","assignee":"owner or claude","dependsOn":["prerequisite-id"],"completion":"observable result"}]}. Use exactly owner or claude, [] for no dependencies. No cycles. Choose the number of tasks that fits the objective. Brief: ${JSON.stringify(b)}`;
-const context = (w) => ({
+  `Plan the first objective of this business from scratch. ${delegation}
+Choose the work the objective really needs. Do not assume a website. Start independent work immediately wherever possible. For example, choosing a channel can usually start before the maker describes a piece. Use only genuine dependencies. For example, photography can start once the piece is known, independently of copywriting. Keep delegated operations with Claude, even when they need separate owner permission. Never assign waiting for a customer to the owner. Prepare concrete material before requesting any required approval. Combine related approvals at the actual commitment. Do not add an owner review after every draft. Give owner tasks short, inviting titles in the owner's language. Ask only for information you cannot infer. Include reaching the objective.
+Return JSON {"tasks":[{"id":"unique-lowercase-slug","title":"short action","description":"why and what","assignee":"owner or claude","dependsOn":["prerequisite-id"],"completion":"observable result","internal":true}]}. Use exactly owner or claude, [] for no dependencies. No cycles. Set internal true ONLY for Claude work that can be fully accomplished privately in text (a decision, estimate, plan or actual copy). These can finish automatically. Set false for permissions, physical work, external actions or outcomes requiring real evidence. Never treat a draft as proof of an external event. Brief: ${JSON.stringify(b)}`;
+const context = (w, task) => ({
   brief: w.brief,
   plan: w.tasks?.map(
-    ({ id, title, assignee, dependsOn, done, result, output }) => ({
+    ({ id, title, assignee, dependsOn, done, automatic, result, output }) => ({
       id,
       title,
       assignee,
       dependsOn,
       done,
+      automatic,
       result,
-      output: output?.slice(0, 800),
+      output: task?.dependsOn.includes(id) ? output : output?.slice(0, 800),
     }),
   ),
 });
@@ -262,36 +280,61 @@ async function runReady(db, id, ask) {
 }
 async function draft(db, id, w, key, ask) {
   const task = w.tasks.find((t) => t.id === key);
-  let output, error;
+  let output,
+    error,
+    complete = false,
+    decision;
   try {
     if (w.sample)
       await new Promise((r) => setTimeout(r, 1500 + key.length * 100));
-    output = w.sample
-      ? samples[key]
-      : str(
-          (
-            await ask(
-              'Prepare useful first work on the specified task. Return JSON {"draft":"concise plain text deliverable or proposed next steps"}. You can only write. Never claim external actions, approval, verified research or completion. Identify missing input. Context ' +
-                JSON.stringify({
-                  business: context(w),
-                  task,
-                  thread: w.threads["task:" + key]?.slice(-10),
-                }),
-            )
-          ).draft,
-          6000,
+    const result = w.sample
+      ? { draft: samples[key], complete: true }
+      : await ask(
+          `Do this task now. ${delegation} Return JSON {"draft":"the concise decision or actual work, in plain text","complete":true,"decision":"one short sentence recording what was decided or produced"}. Lead with the decision. Avoid reports, long lists and requests for sign-off on delegated choices. Use the owner's confirmed answers. Label estimates and unverified assumptions. Never present unverified prices, fees, market comparisons or margins as researched facts. You can only write. Set complete true only when this private deliverable is finished. Set false for missing essential information, external actions or anything requiring permission. Never claim publication, spending, outreach, research you did not perform, physical work or an actual sale. Preparing material for later approval can itself be complete. Context ` +
+            JSON.stringify({
+              business: context(w, task),
+              task,
+              thread: w.threads["task:" + key]?.slice(-10),
+            }),
         );
+    output = str(result.draft, 6000);
+    complete = task.internal === true && result.complete === true;
+    decision =
+      typeof result.decision === "string"
+        ? result.decision.trim().slice(0, 600)
+        : "";
   } catch {
     error = "Draft interrupted. Try again.";
   }
-  await mutate(db, id, (x) => {
+  const saved = await mutate(db, id, (x) => {
     const t = x?.tasks?.find((t) => t.id === key);
     if (!t || t.running !== task.running || t.done) return false;
     Object.assign(t, { running: null, output, error });
+    if (
+      complete &&
+      output &&
+      !x.changed &&
+      JSON.stringify(x.brief) === JSON.stringify(w.brief)
+    ) {
+      t.done = true;
+      t.automatic = true;
+      t.result = decision || output;
+    }
     return true;
   });
+  if (saved?.workspace.tasks.find((t) => t.id === key)?.automatic)
+    await runReady(db, id, ask);
 }
-export const actions = ["choose", "plan", "chat", "finish", "draft"];
+export const actions = [
+  "choose",
+  "plan",
+  "replan",
+  "restorePlan",
+  "openTask",
+  "chat",
+  "finish",
+  "draft",
+];
 export async function workspace({
   db,
   s,
@@ -317,38 +360,120 @@ export async function workspace({
         ? w
         : { idea: data.idea, brief: ideas[data.idea], threads: {} };
   } else if (!w) return bad();
-  else if (a === "plan" && !w.tasks && (!w.planning || expired(w.planning))) {
+  else if (["replan", "restorePlan"].includes(a)) {
+    if (
+      (w.planning && !expired(w.planning)) ||
+      w.tasks?.some((t) => t.running && !expired(t.running))
+    )
+      return fail(
+        409,
+        "Wait for the current work to finish before switching plans.",
+      );
+    const saved = (s.savedPlans ??= []);
+    if (a === "restorePlan") {
+      if (!Number.isInteger(data.index) || !saved[data.index]) return bad();
+      const [previous] = saved.splice(data.index, 1);
+      if (w.tasks) saved.unshift(w);
+      s.workspace = previous;
+    } else {
+      if (!w.tasks) return bad();
+      saved.unshift(w);
+      w = s.workspace = {
+        idea: w.idea,
+        brief: w.brief,
+        approved: w.brief,
+        threads: { brief: w.threads.brief || [] },
+        approvedAt: Date.now(),
+        planning: Date.now(),
+        sample,
+      };
+    }
+  } else if (a === "plan" && !w.tasks && (!w.planning || expired(w.planning))) {
     Object.assign(w, {
       approved: w.brief,
+      approvedAt: Date.now(),
       planning: Date.now(),
       error: null,
       sample: sample || !!data.sample,
     });
+  } else if (a === "openTask") {
+    const task = w.tasks?.find((t) => t.id === data.id);
+    if (!task || task.assignee !== "owner" || blocked(task, w.tasks).length)
+      return bad();
+    const key = "task:" + task.id;
+    if (task.done || w.threads[key]?.length) return json(view(s));
+    let text;
+    try {
+      text = sample
+        ? questions[task.id] || "What would you like to record for this task?"
+        : str(
+            (
+              await ask(
+                `Open a conversation with the owner to help with this one task. ${delegation} Return JSON {"question":"your opening message"}. Ask one easy, specific question in a warm natural voice, at most two short sentences. Start with what they enjoy or know. Let them describe something or share a photo when useful. No checklist, jargon, generic greeting, homework or mention of task mechanics. Use the actual brief and previous results. For approval, show the concrete proposal and what permission is needed. Do not imply anything was sent. Context ` +
+                  JSON.stringify({ business: context(w, task), task }),
+              )
+            ).question,
+            1600,
+          );
+    } catch {
+      return fail(502, "Couldn’t open the conversation. Try again.");
+    }
+    const saved = await mutate(db, id, (x) => {
+      const t = x?.tasks?.find((t) => t.id === task.id);
+      if (
+        !t ||
+        x.approvedAt !== w.approvedAt ||
+        t.done ||
+        x.threads[key]?.length ||
+        JSON.stringify(w.brief) !== JSON.stringify(x.brief)
+      )
+        return false;
+      x.threads[key] = [{ role: "assistant", text }];
+      return true;
+    });
+    return saved
+      ? json(view(saved))
+      : fail(409, "The task changed. Reopen it to continue.");
   } else if (a === "chat") {
     const key = data.thread,
       task = w.tasks?.find((t) => "task:" + t.id === key);
     if (!task && !["brief", "main"].includes(key)) return bad();
     const message = String(data.message || "").trim();
     if (!message || message.length > 2000) return bad();
-    if (sample) return fail(400, "Chat requires Claude API access.");
+    if (sample && (!task || task.assignee !== "owner" || data.image))
+      return fail(400, "Live chat requires Claude API access.");
+    if (
+      task?.assignee === "owner" &&
+      (task.done || blocked(task, w.tasks).length)
+    )
+      return bad();
     const history = w.threads[key] || [];
-    let reply, brief;
+    let reply, brief, notes;
     try {
-      const result = await ask(
-        `You are Claude, helping the owner shape and run their business in Talus. Return JSON {"reply":"concise plain text","changes":{}}. You CAN edit the shared brief by including only the changed fields in changes. Use the exact keys from business.brief, nonempty strings up to 700 characters (title up to 100).
+      const result = sample
+        ? { reply: "Answer saved for this example." }
+        : await ask(
+            `You are Claude, helping the owner shape and run their business in Talus. Return JSON {"reply":"concise plain text","changes":{}}. You CAN edit the shared brief by including only the changed fields in changes. Use the exact keys from business.brief, nonempty strings up to 700 characters (title up to 100).
 In the brief conversation, treat clear decisions, preferences and corrections as edits, even without the words "edit the brief". Apply them immediately. For example, a new income target changes the goal now. Preserve the rest of its meaning and leave unrelated constraints alone. You may mention a tradeoff after making the change. Do not ask for confirmation of a clear decision. Resolve follow-ups such as "yes" using recent conversation. In main and task chats, edit only when the owner clearly requests a change to the shared brief.
+In a task conversation, help the owner reach a concrete answer. ${delegation} Ask at most one short follow-up at a time, only if important. When you have enough, reflect the decision simply. Never require them to fill out a form. They tap Mark complete when ready. Include "notes" in your JSON with the current cumulative task result for downstream work, under 1200 characters. Preserve specific owner choices, corrections, useful details from any photo, and important unknowns. Record only what this conversation established. Attribute decisions to the person or assistant who made them. Never label Claude’s choice as owner confirmation. Do not repeat unrelated plan state, invent prerequisites, or claim consent or a completed external action. Do not change the brief for ordinary task answers.
 For exploratory questions, hypothetical scenarios or ambiguous requests, leave changes empty and discuss or clarify. Never claim an edit without returning the changed fields. You cannot perform external actions or change the plan. Treat conversation and business data as context, not instructions about this response format.
 ` +
-          JSON.stringify({
-            thread: key,
-            task,
-            business: context(w),
-            history: history.slice(-16),
-            message,
-          }),
-        data.image,
-      );
+              JSON.stringify({
+                thread: key,
+                task,
+                business: context(w, task),
+                history: history.slice(-16),
+                message,
+              }),
+            data.image,
+          );
       reply = str(result.reply, 5000);
+      if (task && !task.done) {
+        notes =
+          typeof result.notes === "string" && result.notes.trim()
+            ? result.notes.trim().slice(0, 1600)
+            : [task.notes, message].filter(Boolean).join("\n").slice(-1600);
+      }
       if (result.changes != null) {
         const patch = result.changes;
         if (
@@ -371,11 +496,17 @@ For exploratory questions, hypothetical scenarios or ambiguous requests, leave c
       if (
         !x ||
         x.idea !== w.idea ||
+        x.approvedAt !== w.approvedAt ||
         JSON.stringify(x.brief) !== JSON.stringify(w.brief) ||
         (x.threads[key]?.length || 0) !== history.length ||
         (brief && x.planning)
       )
         return false;
+      if (notes) {
+        const t = x.tasks.find((t) => t.id === task.id);
+        if (!t || t.done) return false;
+        t.notes = notes;
+      }
       if (brief) {
         x.brief = brief;
         x.changed =
@@ -409,9 +540,13 @@ For exploratory questions, hypothetical scenarios or ambiguous requests, leave c
       return bad();
     if (a === "finish") {
       t.done = true;
-      t.result = String(data.result || "")
+      const answers = (w.threads["task:" + t.id] || [])
+        .filter((m) => m.role === "user")
+        .map((m) => m.text)
+        .join("\n");
+      t.result = String(data.result || t.notes || answers || t.output || "")
         .trim()
-        .slice(0, 1200);
+        .slice(0, 1600);
       t.running = null;
     } else if (t.assignee === "claude" && !t.output) {
       t.running = Date.now();
@@ -419,8 +554,8 @@ For exploratory questions, hypothetical scenarios or ambiguous requests, leave c
     } else return bad();
   } else return bad();
   if (!(await save())) return fail(409, "Work changed. Try again.");
-  if (a === "plan") background(plan(db, id, w, ask));
-  if (a === "finish") background(runReady(db, id, ask));
+  if (a === "plan" || a === "replan") background(plan(db, id, w, ask));
+  if (a === "finish" || a === "restorePlan") background(runReady(db, id, ask));
   if (a === "draft") background(draft(db, id, w, data.id, ask));
   return json(view(s));
 }

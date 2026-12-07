@@ -66,23 +66,25 @@ try {
     );
   };
   await checkHeader("Work");
-  await p.getByText("For review", { exact: true }).first().waitFor();
+  await p.getByRole("heading", { name: /Handled by Claude/ }).waitFor();
   await p
     .getByRole("heading", { name: "Get my first sweater order" })
     .waitFor();
   assert.equal((await p.locator("nav").innerText()).trim(), "");
   await shot("work");
   await p.getByText("Choose your first collection", { exact: true }).click();
-  await p.getByText("Discuss this task").click();
-  await p.getByText(/Let’s work through/).waitFor();
+  await p.getByText(/Which sweater would you most enjoy/).waitFor();
+  await shot("task");
+  assert.equal(await p.locator(".detail").count(), 0);
+  await composer.fill("Only cream sweaters");
+  await click("Send message");
+  await p.getByText("Answer saved for this example.").waitFor();
   await click("Close");
   await p.locator("dialog").waitFor({ state: "hidden" });
-  await p
-    .getByPlaceholder("What should the next task know?")
-    .fill("Only cream sweaters");
-  await click("Mark complete");
+  await p.getByText("Choose your first collection", { exact: true }).click();
   await p.getByText("Only cream sweaters").waitFor();
-  await click("Back");
+  await click("Mark complete");
+  await p.locator("dialog").waitFor({ state: "hidden" });
   await p
     .locator(".job")
     .filter({ hasText: "Photograph the collection" })
@@ -107,6 +109,11 @@ try {
   await p.getByText("Knitting lessons", { exact: true }).click();
   await click("Get started");
   await p.getByText("Choose a first project", { exact: true }).waitFor();
+  await p.getByRole("heading", { name: /Handled by Claude/ }).waitFor();
+  await p
+    .getByText("Drafting", { exact: true })
+    .first()
+    .waitFor({ state: "hidden" });
   assert.deepEqual(errors, []);
   console.log("Mobile workspace passed");
 } finally {
