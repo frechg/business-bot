@@ -111,7 +111,7 @@ function Landing({ choose, w, busy }) {
         <span className="star">✳</span>
         <span>
           <strong>Find another idea</strong>
-          <small>Explore possibilities with Claude · Coming later</small>
+          <small>Explore possibilities with Claude</small>
         </span>
       </button>
     </section>
@@ -183,7 +183,7 @@ function HomeCard({ who, w, visit }) {
     info = workSummary(w.tasks, who, w.changed);
   return (
     <button
-      className={"homeCard " + (mine ? "mine" : "theirs")}
+      className={`homeCard ${mine ? "mine" : "theirs"}${info.highlight ? " highlighted" : ""}`}
       onClick={() => visit(who)}
     >
       <span className="cardTop">

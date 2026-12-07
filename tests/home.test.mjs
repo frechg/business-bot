@@ -13,6 +13,13 @@ const agent = {
   assignee: "claude",
   dependsOn: [],
 };
+test("only actionable owner work highlights the card", () => {
+  const blocked = { ...owner, dependsOn: [agent.id] };
+  assert.ok(!workSummary([agent, blocked], "owner").highlight);
+  assert.ok(!workSummary([agent, blocked], "claude").highlight);
+  assert.ok(workSummary([{ ...agent, done: true }, blocked], "owner").highlight);
+  assert.ok(!workSummary([{ ...owner, done: true }], "owner").highlight);
+});
 test("motion follows current work and stops on completion, interruption or waiting", () => {
   assert.equal(
     workSummary([{ ...agent, running: Date.now() }], "claude").moving,

@@ -57,6 +57,7 @@ export function workSummary(tasks, who, paused) {
     return {
       label: !mine && paused ? "Paused" : ready.length + " ready",
       text: ready[0].title,
+      highlight: mine,
     };
   if (mine)
     return { label: "All caught up", text: "Nothing needs you right now." };

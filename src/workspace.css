@@ -730,9 +730,9 @@
   background: white;
   margin-bottom: 12px;
 }
-.homeCard.mine {
+.homeCard.highlighted {
   background: #f8ede0;
-  border-color: #eedfcd;
+  border-color: var(--rust);
 }
 .cardTop,
 .cardWho {
