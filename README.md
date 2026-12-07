@@ -4,7 +4,7 @@ A mobile web experiment in delegating a small business. The owner chooses the wo
 
 Use Node 22.16+ and run `npm ci`, then `npm run dev`. Open http://127.0.0.1:4317. Set ANTHROPIC_API_KEY in a local .env for live generation. ANTHROPIC_MODEL optionally overrides the default. Without a key the app uses labeled samples. Never commit .env or the SQLite database.
 
-The preview in ANT Interview can reuse the existing key without copying it. From prototype-preview run `npm run build && node --env-file="$HOME/Projects/business-bot/.env" local.mjs`. Use the same hostname throughout to retain the owner cookie.
+Use the same hostname throughout to retain the owner cookie.
 
 ## Demo and sketch frames
 

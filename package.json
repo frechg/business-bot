@@ -27,5 +27,5 @@
     "react-dom": "^19.2.7"
   },
   "type": "module",
-  "private": "true"
+  "private": true
 }
