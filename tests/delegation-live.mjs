@@ -9,7 +9,7 @@ try {
     viewport: { width: 390, height: 844 },
     reducedMotion: "reduce",
   });
-  p.setDefaultTimeout(100000);
+  p.setDefaultTimeout(200000);
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   const read = async () =>
     (await (await p.request.get(new URL("/api/run", base).href)).json())
@@ -17,6 +17,12 @@ try {
   await p.goto(base);
   await p.getByText("A knitwear studio", { exact: true }).click();
   await click("Get started");
+  await p
+    .getByRole("heading", { name: "Starting your business…", exact: true })
+    .waitFor();
+  await p
+    .getByRole("heading", { name: "Creating the plan...", exact: true })
+    .waitFor();
   await p.locator(".homeCard.mine").click();
   const initial = await read();
   console.log(

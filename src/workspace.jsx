@@ -23,7 +23,7 @@ import {
   LockKeyhole,
   RotateCcw,
 } from "lucide-react";
-import { ideas, fields, blocked, expired, status } from "./briefs.js";
+import { ideas, fields, blocked, planExpired, status } from "./briefs.js";
 import { customers, latest, workGroups, workSummary } from "./home.js";
 import "./workspace.css";
 
@@ -344,7 +344,7 @@ function WorkList({ w, who, open }) {
 }
 function Work({ w, open, act, busy, starting, visit, orders }) {
   const tasks = w.tasks || [],
-    failed = w.error || expired(w.planning);
+    failed = w.error || planExpired(w.planning);
   if (tasks.length) return <Dashboard {...{ w, open, visit, orders }} />;
   return (
     <section className="workView">
@@ -372,11 +372,7 @@ function Work({ w, open, act, busy, starting, visit, orders }) {
             ✳
           </span>
           <h2>
-            {starting
-              ? "Starting your business…"
-              : w.sample
-                ? "Preparing an example plan…"
-                : "Claude is making a plan…"}
+            {starting ? "Starting your business…" : "Creating the plan..."}
           </h2>
         </div>
       )}
@@ -772,11 +768,13 @@ export function Workspace({ s, send, update, refresh }) {
   async function start() {
     if (busy) return;
     switchTab("work");
+    const began = performance.now();
     A(true);
     dismiss();
-    if (!(await act("plan", { sample: example }))) {
-      A(false);
-      return;
+    if (await act("plan", { sample: example })) {
+      // Give the opening message time to be read while planning runs.
+      const remaining = 1500 - (performance.now() - began);
+      if (remaining > 0) await new Promise((r) => setTimeout(r, remaining));
     }
     A(false);
   }

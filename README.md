@@ -14,6 +14,8 @@ Use the same hostname throughout to retain the owner cookie.
 4. Business contains the latest brief and tasks with drafts or results. The bottom composer opens the main, task or brief conversation depending on location. A photo is compressed and sent for one turn only. Dictation depends on browser support and microphone permission.
 5. Use the top-left menu to make a new plan from the current brief and its conversation. Previous plans retain their own tasks and chats. Switch back from the same menu or download the active brief and tasks as JSON. Reset leaves both the planner and Marlow run in this browser. For simultaneous comparisons use separate browser profiles. Editing the brief after launch leaves the existing plan intact and pauses automatic drafts while it differs from the approved version.
 
+Live planning requests structured task data from Claude. Talus checks required fields, distinct task IDs and dependencies before starting work. If planning fails, Try again reuses the saved brief.
+
 API mode uses credits for chat, planning and drafts. For a predictable walkthrough, select the example plan in settings before starting. Without a key, the brief is read-only. Example owner conversations use prepared questions and save typed answers locally. Other chats require the API. Example plans do not adapt to edits. The settings switch affects planning and drafts only.
 
 To record an order or lesson booking, tell Claude in live chat who ordered what and tap the confirmation button. Counts include confirmed entries across plans in this demo. Matching names are grouped ignoring case, so use distinct nicknames. Recording an order does not take payment, update tasks or sync with the separate Marlow checkout.

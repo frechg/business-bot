@@ -34,6 +34,10 @@ export const ideas = {
 };
 export const blocked = (t, tasks) =>
   tasks.filter((x) => t.dependsOn.includes(x.id) && !x.done);
+// Allow a planning request to finish and persist before offering a retry.
+export const planTimeout = 180000;
+export const planExpired = (stamp) =>
+  stamp && Date.now() - stamp > planTimeout + 15000;
 export const expired = (stamp) => stamp && Date.now() - stamp > 100000;
 export function status(t, tasks) {
   if (t.done) return "Done";

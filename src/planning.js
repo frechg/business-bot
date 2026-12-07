@@ -1,4 +1,4 @@
-import { ideas, fields, blocked, expired } from "./briefs.js";
+import { ideas, fields, blocked, expired, planExpired } from "./briefs.js";
 const invalid = () => {
   throw Error("Invalid data");
 };
@@ -180,9 +180,30 @@ const questions = {
   book: "Have you agreed on a first lesson with a student? What did you settle on?",
 };
 const delegation = `Run the operations the owner delegated. Make reversible decisions yourself and give a short reason. Pick one concrete course, including where to sell, unless the brief reserves that choice. Do not hand back a menu of options or manufacture approvals. Owners keep their chosen work, personal preferences, physical actions and explicit permissions. Separate deciding where to list and drafting a listing from permission to actually publish, spend or contact someone. Respect every constraint. Avoid invented facts and promises.`;
+const requiredObject = (properties) => ({
+  type: "object",
+  properties,
+  required: Object.keys(properties),
+  additionalProperties: false,
+});
+const textField = { type: "string" };
+const planSchema = requiredObject({
+  tasks: {
+    type: "array",
+    items: requiredObject({
+      id: textField,
+      title: textField,
+      description: textField,
+      assignee: { type: "string", enum: ["owner", "claude"] },
+      dependsOn: { type: "array", items: textField },
+      completion: textField,
+      internal: { type: "boolean" },
+    }),
+  },
+});
 const planPrompt = (b) =>
   `Plan the first objective of this business from scratch. ${delegation}
-Choose the work the objective really needs. Do not assume a website. Start independent work immediately wherever possible. For example, choosing a channel can usually start before the maker describes a piece. Use only genuine dependencies. For example, photography can start once the piece is known, independently of copywriting. Keep delegated operations with Claude, even when they need separate owner permission. Never assign waiting for a customer to the owner. Prepare concrete material before requesting any required approval. Combine related approvals at the actual commitment. Do not add an owner review after every draft. Give owner tasks short, inviting titles in the owner's language. Ask only for information you cannot infer. Include reaching the objective.
+Choose the work the objective really needs. Do not assume a website. Start independent work immediately wherever possible. For example, choosing a channel can usually start before the maker describes a piece. Use only genuine dependencies. For example, photography can start once the piece is known, independently of copywriting. Keep delegated operations with Claude, even when they need separate owner permission. Never assign waiting for a customer to the owner. Prepare concrete material before requesting any required approval. Combine related approvals at the actual commitment. Do not add an owner review after every draft. Give EVERY task, including Claude’s, a nonempty plain text action title under 120 characters. Make owner titles inviting and use the owner's language. Keep descriptions and completion criteria under 1200 characters each. Use unique IDs of at most 50 lowercase letters, digits or hyphens. Ask only for information you cannot infer. Include reaching the objective.
 Return JSON {"tasks":[{"id":"unique-lowercase-slug","title":"short action","description":"why and what","assignee":"owner or claude","dependsOn":["prerequisite-id"],"completion":"observable result","internal":true}]}. Use exactly owner or claude, [] for no dependencies. No cycles. Set internal true ONLY for Claude work that can be fully accomplished privately in text (a decision, estimate, plan or actual copy). These can finish automatically. Set false for permissions, physical work, external actions or outcomes requiring real evidence. Never treat a draft as proof of an external event. Brief: ${JSON.stringify(b)}`;
 const context = (w, task) => ({
   brief: w.brief,
@@ -243,10 +264,20 @@ async function plan(db, id, w, ask) {
     tasks = readPlan(
       w.sample
         ? example(w.idea === "lessons")
-        : (await ask(planPrompt(w.brief))).tasks,
+        : (await ask(planPrompt(w.brief), undefined, planSchema)).tasks,
     );
-  } catch {
-    error = "Couldn’t create a valid plan. Retry or explore a labeled example.";
+  } catch (e) {
+    if (e.name === "TimeoutError")
+      error = "Claude took too long to return the plan. Try again.";
+    else if (e.status)
+      error = `Claude couldn’t process the planning request (HTTP ${e.status}). Try again or check the API configuration.`;
+    else if (e.code === "truncated")
+      error = "Claude’s plan was cut off before it finished. Try again.";
+    else if (e instanceof SyntaxError)
+      error = "Claude returned an unreadable plan. Try again.";
+    else if (e.message === "Invalid data")
+      error = "Some tasks had missing details or invalid dependencies. Try again to generate a fresh plan.";
+    else error = "Planning was interrupted. Check the connection and try again.";
   }
   const saved = await mutate(db, id, (x) => {
     if (x?.planning !== w.planning) return false;
@@ -388,7 +419,7 @@ export async function workspace({
   } else if (!w) return bad();
   else if (["replan", "restorePlan"].includes(a)) {
     if (
-      (w.planning && !expired(w.planning)) ||
+      (w.planning && !planExpired(w.planning)) ||
       w.tasks?.some((t) => t.running && !expired(t.running))
     )
       return fail(
@@ -414,7 +445,7 @@ export async function workspace({
         sample,
       };
     }
-  } else if (a === "plan" && !w.tasks && (!w.planning || expired(w.planning))) {
+  } else if (a === "plan" && !w.tasks && (!w.planning || planExpired(w.planning))) {
     Object.assign(w, {
       approved: w.brief,
       approvedAt: Date.now(),

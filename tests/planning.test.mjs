@@ -20,12 +20,14 @@ test("accepts unordered dependencies and rejects invalid plans", () => {
     [task("a"), task("a")],
     [task("a", ["b"]), task("b", ["a"])],
     [task("a", [], "unknown")],
+    [{ ...task("a"), title: null }],
   ])
     assert.throws(() => readPlan(plan));
 });
-function session(model) {
+function session(model, overrides = {}) {
   const db = new DatabaseSync(":memory:");
   const env = {
+    ...overrides,
     localClaude: async (prompt) => JSON.stringify(await model(prompt)),
     DB: {
       prepare(sql) {
@@ -73,6 +75,33 @@ async function until(call, check) {
   }
   assert.fail("Timed out waiting for workspace");
 }
+test("live planning requires text titles and distinguishes interrupted responses from invalid tasks", async (t) => {
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    requests.push(JSON.parse(options.body));
+    if (requests.length === 1) return new Response(null, { status: 429 });
+    if (requests.length === 2)
+      return Response.json({ stop_reason: "max_tokens" });
+    const tasks = [task("photo", [], "owner"), task("copy", ["photo"])];
+    return Response.json({
+      content: [{ type: "text", text: JSON.stringify({ tasks }) }],
+    });
+  });
+  const call = session(null, { ANTHROPIC_API_KEY: "test" });
+  await call();
+  await call("choose", { idea: "studio" });
+  await call("plan");
+  assert.match((await until(call, (w) => w.error)).error, /429/);
+  const format = requests[0].output_config.format;
+  assert.equal(format.type, "json_schema");
+  const row = format.schema.properties.tasks.items;
+  assert.ok(row.required.includes("title"));
+  assert.equal(row.properties.title.type, "string");
+  await call("plan");
+  assert.match((await until(call, (w) => w.error)).error, /cut off/);
+  await call("plan");
+  assert.equal((await until(call, (w) => w.tasks)).tasks.length, 2);
+});
 test("parallel drafts merge, wait for review and use recorded decisions downstream", async () => {
   const pending = [],
     prompts = [];
