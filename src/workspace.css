@@ -41,7 +41,6 @@
 .sheetHead,
 .word,
 .job,
-.studioLink,
 .idea,
 .pill,
 .progressLine {
@@ -61,6 +60,31 @@
   background: var(--paper);
   padding: max(12px, env(safe-area-inset-top)) 0 12px;
   z-index: 2;
+}
+.mast.tabHeader {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 4px;
+}
+.menuButton {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  margin-left: -10px;
+  width: 44px;
+}
+.menuButton svg {
+  width: 24px;
+  height: 24px;
+}
+.businessName {
+  text-align: center;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.35px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .word {
   font: 22px Georgia;
@@ -92,7 +116,6 @@
   color: #924421;
 }
 .welcome,
-.assets,
 .workView,
 .detail {
   padding-top: 24px;
@@ -107,7 +130,6 @@
   max-width: 360px;
 }
 .idea,
-.studioLink,
 .list,
 .briefCard,
 .draft,
@@ -117,8 +139,7 @@
   border-radius: 19px;
   overflow: hidden;
 }
-.idea,
-.studioLink {
+.idea {
   width: 100%;
   text-align: left;
   padding: 11px 14px 11px 11px;
@@ -135,8 +156,7 @@
   object-position: 52% center;
 }
 .idea span:not(.star),
-.job span:nth-child(2),
-.studioLink span {
+.job span:nth-child(2) {
   flex: 1;
   min-width: 0;
 }
@@ -272,6 +292,8 @@
   height: 25px;
 }
 .dock nav [aria-current] {
+  border-radius: 24px;
+  background: #f6e8dd;
   color: var(--rust);
 }
 .dock nav [aria-current] svg {
@@ -282,7 +304,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  margin-top: 25px;
+  margin-top: 12px;
 }
 .grid button {
   aspect-ratio: 1;
@@ -302,14 +324,10 @@
 .grid small {
   font-weight: 400;
 }
-.grid svg,
-.studioLink > svg:first-child {
+.grid svg {
   width: 26px;
   height: 26px;
   color: var(--rust);
-}
-.studioLink {
-  padding: 16px;
 }
 .returnLink {
   display: block;

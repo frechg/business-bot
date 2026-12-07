@@ -12,7 +12,7 @@ import {
   Ellipsis,
   Check,
   BookOpen,
-  Store,
+  Menu,
   LoaderCircle,
   Circle,
   FileText,
@@ -194,9 +194,6 @@ function Work({ w, open, act, busy, starting }) {
     ];
   return (
     <section className="workView">
-      <span className="kicker">First objective</span>
-      <h1>{(w.approved || w.brief).objective}</h1>
-      <small>{w.brief.title}</small>
       {!tasks.length ? (
         failed ? (
           <div className="notice">
@@ -234,6 +231,8 @@ function Work({ w, open, act, busy, starting }) {
         )
       ) : (
         <>
+          <span className="kicker">First objective</span>
+          <h1>{w.approved.objective}</h1>
           <div className="progressLine">
             <span>
               {tasks.filter((t) => t.done).length} of {tasks.length} tasks
@@ -657,36 +656,46 @@ export function Workspace({ s, send, update, refresh }) {
   );
   const briefView = w && <Brief b={w.brief} changed={w.changed} />;
   const detail = task || page === "brief";
+  const tabRoot = (started || starting) && !detail;
   return (
     <main className={"mobile " + (sheet && !closing ? "chatOpen" : "")}>
-      <header className="mast">
-        {detail ? (
-          <button
-            className="round"
-            aria-label="Back"
-            onClick={() => {
-              go(history.current.pop() || "");
-            }}
-          >
-            <ArrowLeft />
-          </button>
+      <header className={tabRoot ? "mast tabHeader" : "mast"}>
+        {tabRoot ? (
+          <>
+            <button
+              className="menuButton"
+              aria-label="Open menu"
+              aria-haspopup="dialog"
+              onClick={() => M(true)}
+            >
+              <Menu />
+            </button>
+            <strong className="businessName">{w.brief.title}</strong>
+          </>
         ) : (
-          <span className="word">
-            <i>✳</i>{" "}
-            {started || starting
-              ? tab === "work"
-                ? "Work"
-                : "Business"
-              : "Talus"}
-          </span>
+          <>
+            {detail ? (
+              <button
+                className="round"
+                aria-label="Back"
+                onClick={() => go(history.current.pop() || "")}
+              >
+                <ArrowLeft />
+              </button>
+            ) : (
+              <span className="word">
+                <i>✳</i> Talus
+              </span>
+            )}
+            <button
+              className="round"
+              aria-label="Demo settings"
+              onClick={() => M(true)}
+            >
+              <Ellipsis />
+            </button>
+          </>
         )}
-        <button
-          className="round"
-          aria-label="Demo settings"
-          onClick={() => M(true)}
-        >
-          <Ellipsis />
-        </button>
       </header>
       {!sheet && !settings && err}
       {!started && !starting ? (
@@ -705,9 +714,7 @@ export function Workspace({ s, send, update, refresh }) {
       ) : tab === "work" ? (
         <Work {...{ w, open, act, busy, starting }} />
       ) : (
-        <section className="assets enter">
-          <span className="kicker">{w.brief.title}</span>
-          <h1>Business assets</h1>
+        <section className="assets enter" aria-label="Business assets">
           <div className="grid">
             <button
               onClick={() => {
@@ -732,14 +739,6 @@ export function Workspace({ s, send, update, refresh }) {
                 </button>
               ))}
           </div>
-          <h3>Working prototype</h3>
-          <a className="studioLink" href="/studio">
-            <Store />
-            <span>
-              Marlow demo shop<small>Separate, fixed knitwear checkout</small>
-            </span>
-            <ChevronRight />
-          </a>
         </section>
       )}
       {(started || starting) && (

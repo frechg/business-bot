@@ -44,7 +44,28 @@ try {
   await p.locator("dialog").waitFor({ state: "hidden" });
   await p.getByText("Continue your brief").click();
   await click("Get started");
+  await p.locator("dialog").waitFor({ state: "hidden" });
+  await p.locator(".planning").waitFor();
+  assert.equal(await p.locator(".workView .kicker").count(), 0);
+  await shot("planning");
   await p.getByText("Choose your first collection", { exact: true }).waitFor();
+  await p
+    .locator(".workView")
+    .getByText("First objective", { exact: true })
+    .waitFor();
+  const checkHeader = async (label) => {
+    const name = p.locator(".businessName");
+    assert.equal(await name.innerText(), "A knitwear studio");
+    const box = await name.boundingBox();
+    assert.equal(box.x + box.width / 2, p.viewportSize().width / 2);
+    const selected = p.locator("nav [aria-current=page]");
+    assert.equal(await selected.getAttribute("aria-label"), label);
+    assert.notEqual(
+      await selected.evaluate((el) => getComputedStyle(el).backgroundColor),
+      "rgba(0, 0, 0, 0)",
+    );
+  };
+  await checkHeader("Work");
   await p.getByText("For review", { exact: true }).first().waitFor();
   await p
     .getByRole("heading", { name: "Get my first sweater order" })
@@ -68,6 +89,8 @@ try {
     .filter({ hasText: "Ready" })
     .waitFor();
   await click("Business");
+  await checkHeader("Business");
+  assert.equal(await p.locator(".assets h1,.assets h3,.assets a").count(), 0);
   await shot("assets");
   await p.getByText("Current agreement").click();
   await p.getByText("Ask Claude about the brief").click();
@@ -77,7 +100,8 @@ try {
   await click("Work");
   await p.reload();
   await p.getByText("Get my first sweater order", { exact: true }).waitFor();
-  await click("Demo settings");
+  await click("Open menu");
+  await p.locator('dialog a[href="/studio"]').waitFor();
   p.once("dialog", (d) => d.accept());
   await click("Start a fresh demo");
   await p.getByText("Knitting lessons", { exact: true }).click();

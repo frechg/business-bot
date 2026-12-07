@@ -12,13 +12,13 @@ Use the same hostname throughout to retain the owner cookie.
 2. Get started approves the current brief. Claude proposes tasks, owners, dependencies and completion criteria. Work groups them by what needs your attention, what Claude can do, what is waiting and what is complete.
 3. Open a task to see prerequisites and what it unlocks. Discuss it in its own thread. Record a result and mark it complete to release dependent work. Claude starts all eligible text drafts automatically, including in parallel. Review and confirm completion yourself. External operations are proposals only.
 4. Business contains the latest brief and tasks with drafts or results. The bottom composer opens the main, task or brief conversation depending on location. A photo is compressed and sent for one turn only. Dictation depends on browser support and microphone permission.
-5. Use the ellipsis to download the approved brief and current tasks as JSON before starting fresh. Reset leaves both the planner and Marlow run in this browser. For simultaneous comparisons use separate browser profiles. Editing the brief after launch leaves the existing plan intact and pauses automatic drafts while it differs from the approved version.
+5. Use the top-left menu on either tab to download the approved brief and current tasks as JSON before starting fresh. Reset leaves both the planner and Marlow run in this browser. For simultaneous comparisons use separate browser profiles. Editing the brief after launch leaves the existing plan intact and pauses automatic drafts while it differs from the approved version.
 
 API mode uses credits for chat, planning and drafts. For a predictable walkthrough, select the example plan in settings before starting. Without a key, the brief is read-only, example plans and drafts are automatic, and chat is unavailable. Example plans do not adapt to edits. The settings switch affects planning and drafts only.
 
 ## Original Marlow checkout at /studio
 
-The existing two-person shop is accessible from Business or settings. It uses its own fixed brief and workflow within the same demo record. Generated planning tasks are not wired to the shop yet.
+The existing two-person shop is accessible from the menu. It uses its own fixed brief and workflow within the same demo record. Generated planning tasks are not wired to the shop yet.
 
 ### Demo and sketch frames
 
