@@ -18,7 +18,7 @@ const shot = async (name) => {
     });
 };
 try {
-  await p.goto(base);
+  await p.goto(new URL("/?planner=1", base).href);
   await p.getByText("A knitwear studio", { exact: true }).waitFor();
   assert.equal(await p.title(), "Your business");
   assert.equal((await p.locator(".mast").innerText()).trim(), "✳");
@@ -210,6 +210,15 @@ try {
     await p.locator(".job").first().innerText(),
     /Choose a first project/,
   );
+  await p.unroute("**/api/run");
+  await click("Back");
+  await click("Open menu");
+  await click("Try the knitwear launch");
+  await p.getByText(/Try a one-commission studio/).waitFor();
+  await click("Close");
+  await click("Demo settings");
+  await p.getByRole("button", { name: /Knitting lessons · 5 tasks/ }).click();
+  await p.getByText("Choose a first project", { exact: true }).waitFor();
   assert.deepEqual(errors, []);
   console.log("Mobile workspace passed");
 } finally {

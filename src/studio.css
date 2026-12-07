@@ -1,0 +1,163 @@
+.identity {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 30px 12px;
+  gap: 9px;
+  border-radius: 16px;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+.identity strong {
+  font-size: 34px;
+  line-height: 1.08;
+  font-weight: 500;
+}
+.identity div {
+  font: 12px/1.5 system-ui;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.identity svg,
+.grid .identity svg {
+  width: 48px;
+  height: 48px;
+}
+.identity.mini {
+  width: 100%;
+  padding: 7px;
+  margin: 0;
+  border-radius: 10px;
+  gap: 3px;
+}
+.identity.mini strong {
+  font-size: 17px;
+}
+.grid .identity.mini svg {
+  width: 25px;
+  height: 25px;
+}
+.grid .assetTile {
+  height: auto;
+  min-height: 155px;
+  aspect-ratio: auto;
+  gap: 12px;
+  min-width: 0;
+}
+.assetTile img {
+  width: 100%;
+  height: 82px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.swatches {
+  display: flex;
+  gap: 6px;
+}
+.swatches i {
+  flex: 1;
+  height: 32px;
+  border-radius: 7px;
+  border: 1px solid #0001;
+}
+.boutique,
+.creative {
+  background: white;
+  border: 1px solid #e8dfd2;
+  overflow: hidden;
+  border-radius: 18px;
+  margin: 16px 0;
+  color: var(--inkShop, #302920);
+}
+.boutique .identity {
+  margin: 0;
+  border-radius: 0;
+}
+.boutique article,
+.shopIntro,
+.creative {
+  padding: 18px;
+}
+.boutique article {
+  border-top: 1px solid #eee;
+}
+.boutique img,
+.creative img,
+.paper .briefPhoto {
+  width: 100%;
+  max-height: 380px;
+  object-fit: cover;
+  border-radius: 9px;
+}
+.creative img {
+  margin-top: 12px;
+}
+.boutique .shopIntro h2 {
+  margin: 0;
+}
+.mobile .boutique .primary {
+  background: var(--inkShop);
+}
+.customerShop {
+  padding-top: 18px;
+}
+.customerShop input,
+.customerShop select,
+.shopLink input {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  margin: 6px 0 16px;
+  background: white;
+}
+.shopLink {
+  margin: 12px 0;
+}
+.shopLink .primary {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  align-items: center;
+  text-align: center;
+}
+.mobile .launchNote {
+  font-size: 12px;
+  color: #735943;
+  margin: 12px 0;
+}
+.mobile .savedPhoto {
+  width: 100%;
+  border-radius: 10px;
+}
+.experiment {
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px solid #e6dfd4;
+  border-radius: 16px;
+  background: white;
+}
+.experiment summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.experiment textarea {
+  width: 100%;
+  min-height: 92px;
+  padding: 10px;
+  font: inherit;
+  border: 1px solid #cabdae;
+  border-radius: 10px;
+}
+.exampleKnits {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.exampleKnits img {
+  width: calc(50% - 4px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 12px;
+}

@@ -41,7 +41,15 @@ Why Anthropic is a hypothesis worth testing. Claude could help people discover a
 - **Keep it personal.** A maker should recognize her own taste and products. Names, colors, type, photos, prices, income goal and current UI are provisional. The one-slot rule matters because it changes what happens later.
 - **Design for the domain.** A maker needs commissions and photos. A neighborhood lawn service might need routes and recurring bookings. Start with one excellent experience. A general interface or multiple verticals can wait.
 
-## Current direction · Brief to Work
+## Current direction · Taking initiative through the first order
+
+Galen wants the owner to feel that Claude has taken on the work that would have kept them from starting. Before Get started, shape the operating brief together and gather enough information to make visible progress in parallel. Let the owner start with examples. A satisfying first request is to review an identity Claude has already made.
+
+Business collects things the owner would otherwise manage in separate services. Keep task documents in Work. Let the owner see the brand, collection, shop, domain, accounts, campaign and packaging accumulate. Make simulated operations explicit. Protect the moment when the first order arrives and the owner gets to do what they wanted to do all along.
+
+The knitwear launch uses a constrained dependency graph, model-generated decisions and supporting work, and explicit approval transitions. The brief grows through chat. Keep business facts and permissions distinct from operational state. The experimental response to an arbitrary change is a read-only preview. See ARCHITECTURE.md for what runs. The earlier open planner and separate Marlow demo remain available for comparison.
+
+## Earlier direction · Brief to Work
 
 The first objective makes the owner's ambition actionable. For a maker it might be getting a first paying order. Opening a shop is one possible step. Preserve the distinction between the longer-term goal, operating agreement and observable first objective.
 

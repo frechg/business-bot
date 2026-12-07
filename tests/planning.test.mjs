@@ -306,3 +306,62 @@ test("orders require an explicit confirmation and repeated confirmation is idemp
   await call("replan");
   assert.equal(call.orders.length, 1);
 });
+test("the knitwear brief retains photos and details, gates approval, and isolates change previews", async () => {
+  const call = session((prompt) => {
+    if (Array.isArray(prompt)) prompt = prompt.at(-1).text;
+    if (prompt.startsWith("Explore"))
+      return {
+        impact: "Delay",
+        actions: ["Adjust dates"],
+        owner: "Confirm return",
+      };
+    if (prompt.startsWith("Plan"))
+      return { strategy: "Local knitwear", extra: [] };
+    if (prompt.startsWith("Design"))
+      return {
+        name: "Fern",
+        tagline: "Slow",
+        ink: "#111111",
+        paper: "#ffffff",
+        accent: "#008800",
+        style: "serif",
+        mark: "loop",
+        story: "Natural",
+      };
+    if (prompt.startsWith("Choose"))
+      return {
+        reason: "Time",
+        products: [{ name: "Crew", price: 255, copy: "Soft", photo: "0" }],
+      };
+    if (prompt.startsWith("Return")) return { text: "One parcel" };
+    return {
+      reply: "Saved",
+      details: prompt.includes("new pace")
+        ? "Eight hours"
+        : "Twelve hours per sweater",
+      edits: [],
+    };
+  });
+  await call();
+  await call("choose", { idea: "studio", journey: true });
+  await call("chat", { thread: "brief", message: "My sweater", image: "YWJj" });
+  const brief = await call();
+  assert.equal(brief.photos.length, 1);
+  assert.match(brief.details, /Twelve/);
+  await call("plan");
+  const w = await until(
+    call,
+    (x) => x.tasks?.filter((t) => t.done).length === 3,
+  );
+  assert.equal(w.approvedDetails, brief.details);
+  await call("finish", { id: "approve", approve: true }, 400);
+  await call("finish", { id: "identity" }, 400);
+  await call("finish", { id: "domain", approve: true }, 400);
+  await call("exploreChange", { change: "Vacation" });
+  assert.deepEqual(await call(), w);
+  await call("chat", { thread: "brief", message: "new pace" });
+  assert.equal((await call()).changed, true);
+  await call("finish", { id: "identity", approve: true }, 400);
+  await call("keepPlan");
+  assert.equal((await call()).details, brief.details);
+});

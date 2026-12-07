@@ -1,5 +1,6 @@
 import {planTimeout} from './briefs.js'
-import {actions,workspace} from './planning.js'
+import {receive,storefront} from './launch.js'
+import {actions,runReady,workspace} from './planning.js'
 import {products,sizes,brief,prompt} from './catalog.js'
 import {clean,sample} from './store.js'
 const json=(obj,status=200,headers={})=>Response.json(obj,{status,headers:{'cache-control':'no-store',...headers}})
@@ -39,6 +40,20 @@ export async function api(req,env){
  let data={}
  if(post){let raw=await req.text();if(raw.length>580000)return fail(413,'Too long');try{data=JSON.parse(raw)}catch{return fail(400,'Invalid input')}}
  await db.prepare('CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY,owner TEXT UNIQUE,version INTEGER,state TEXT)').run()
+ const boutique=path.match(/^\/api\/boutique\/([a-f0-9-]{36})$/)
+ if(boutique){
+   const row=await db.prepare("SELECT state FROM runs WHERE json_extract(state,'$.workspace.shopKey')=?").bind(boutique[1]).first()
+   if(!row)return fail(404,'Shop unavailable')
+   const s=JSON.parse(row.state),w=s.workspace
+   if(!w.journey||!w.live)return fail(404,'Shop not open')
+   if(!post)return json(storefront(w))
+   if(!receive(w,data))return fail(409,'Check the order or refresh to see availability.')
+   const v=s.version++
+   const result=await db.prepare('UPDATE runs SET state=?,version=? WHERE id=? AND version=?').bind(JSON.stringify(s),s.version,s.id,v).run()
+   if(!result.meta.changes)return fail(409,'Availability changed. Refresh and try again.')
+   void runReady(db,s.id,(...args)=>ask(env,...args)).catch(()=>console.warn('Confirmation interrupted'))
+   return json({ok:true})
+ }
  const shop=path.match(/^\/api\/shop\/([a-f0-9-]+)$/)
  if(!shop&&path!=='/api/run')return fail(404,'Missing')
  const row=await db.prepare(shop?'SELECT state FROM runs WHERE id=?':'SELECT state FROM runs WHERE owner=?').bind(shop?shop[1]:token||'').first()

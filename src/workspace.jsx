@@ -1,3 +1,12 @@
+import {
+  ChangePreview,
+  Asset,
+  Tiles,
+  StudioTask,
+  ShopLink,
+  assetTask,
+} from "./studio.jsx";
+import { photoURL, launchPhase } from "./launch.js";
 import React, { useState as useS, useEffect, useRef } from "react";
 import {
   Home,
@@ -100,7 +109,7 @@ function Landing({ choose, w, busy }) {
               {w?.idea === key
                 ? "Continue your brief"
                 : key === "studio"
-                  ? "Sell sweaters, one commission at a time."
+                  ? "Launch your own label, one commission at a time."
                   : "Teach a beginner on Saturday mornings."}
             </small>
           </span>
@@ -117,7 +126,7 @@ function Landing({ choose, w, busy }) {
     </section>
   );
 }
-function Brief({ b, changed }) {
+function Brief({ b, changed, w }) {
   return (
     <article className="paper">
       <span className="kicker">Business brief</span>
@@ -137,6 +146,62 @@ function Brief({ b, changed }) {
             <p>{b[k]}</p>
           </section>
         ))}
+      {w.journey && (
+        <>
+          <section>
+            <b>Making and selling</b>
+            <p>
+              {w.details ||
+                "Tell Claude about your pieces, materials, time and preferences. You can also start with the example sweaters."}
+            </p>
+          </section>
+          <section>
+            <b>Product photos</b>
+            {w.photos.length ? (
+              w.photos.map((_, i) => (
+                <img
+                  key={i}
+                  className="briefPhoto"
+                  src={photoURL(w, String(i))}
+                  alt={"Product " + (i + 1)}
+                />
+              ))
+            ) : (
+              <>
+                <div className="exampleKnits">
+                  <img src="/cream.jpg" alt="Cream example knit" />
+                  <img src="/rust.jpg" alt="Rust example knit" />
+                </div>
+                <p>
+                  Example knits. You can share your own photos before starting.
+                </p>
+              </>
+            )}
+          </section>
+          {w.strategy && (
+            <section>
+              <b>Launch approach</b>
+              <p>{w.strategy}</p>
+            </section>
+          )}
+          {w.assets.brand?.approved && (
+            <section>
+              <b>Approved identity</b>
+              <p>
+                {w.assets.brand.name} · {w.assets.brand.tagline}
+              </p>
+            </section>
+          )}
+          <section>
+            <b>Demo boundaries</b>
+            <p>
+              One commission. You approve the brand and shop. Accounts, posts,
+              ads, purchases and payment are simulated. Later edits do not
+              change a live shop.
+            </p>
+          </section>
+        </>
+      )}
     </article>
   );
 }
@@ -162,6 +227,7 @@ function TaskRow({ t, tasks, open, i = 0 }) {
       <span>
         <b>{t.title}</b>
         <small>
+          {t.kind === "simulate" ? "Simulation · " : ""}
           {wait.length
             ? (t.assignee === "claude" ? "Claude" : "You") +
               " · Waiting for “" +
@@ -218,7 +284,11 @@ function HomeCard({ who, w, visit, open }) {
               <span className="cardHint">{info.hint}</span>
             </span>
             <span className="cardIcon" aria-hidden="true">
-              {info.highlight ? <MessageCircle /> : <ArrowRight />}
+              {info.highlight && !w.journey ? (
+                <MessageCircle />
+              ) : (
+                <ArrowRight />
+              )}
             </span>
           </button>
         </div>
@@ -226,17 +296,28 @@ function HomeCard({ who, w, visit, open }) {
     </section>
   );
 }
-function Dashboard({ w, orders, visit, open }) {
+function Dashboard({ w, orders, visit, open, act, busy }) {
   const lesson = w.idea === "lessons",
     news = latest(w, orders),
     Link = news.page || news.task ? "button" : "div";
   return (
     <section className="dashboard enter" aria-label="Business home">
       <button className="studioBanner" onClick={() => visit("brief")}>
-        <img alt="" src={lesson ? "/rust.jpg" : "/coast.jpg"} />
+        <img
+          alt=""
+          src={
+            w.assets?.collection
+              ? photoURL(w, w.assets.collection.products[0].photo)
+              : lesson
+                ? "/rust.jpg"
+                : "/coast.jpg"
+          }
+        />
         <span>
-          <small>First objective</small>
-          <strong>{w.approved.objective}</strong>
+          <small>{w.sale ? "First order received ✓" : "First objective"}</small>
+          <strong>
+            {w.sale ? "Your first commission" : w.approved.objective}
+          </strong>
         </span>
       </button>
       <div className="ledger">
@@ -251,31 +332,55 @@ function Dashboard({ w, orders, visit, open }) {
           <b>{orders.length}</b>
         </button>
       </div>
-      {w.changed && news.page !== "brief" && (
+      {!w.journey && w.changed && news.page !== "brief" && (
         <p className="notice">
           The brief changed. Automatic drafts are paused.
         </p>
       )}
-      <Link
-        className="dispatch"
-        aria-live="polite"
-        onClick={
-          Link === "button"
-            ? () => (news.task ? open(news.task) : visit(news.page))
-            : undefined
-        }
-      >
-        <span className="kicker">
-          {news.label}
-          {w.sample && !news.page ? " · Example" : ""}
-        </span>
-        <span className="dispatchText">
-          <span>{news.text}</span>
-          {Link === "button" && <ChevronRight aria-hidden="true" />}
-        </span>
-      </Link>
+      {w.journey && w.changed && (
+        <section className="notice">
+          <p>
+            Work is paused. Start a new plan from this brief in the menu, or
+            restore the approved brief to continue.
+          </p>
+          <button
+            className="secondary"
+            disabled={busy}
+            onClick={() => act("keepPlan")}
+          >
+            Restore approved brief
+          </button>
+        </section>
+      )}
+      {!(w.journey && w.changed) && (
+        <Link
+          className="dispatch"
+          aria-live="polite"
+          onClick={
+            Link === "button"
+              ? () => (news.task ? open(news.task) : visit(news.page))
+              : undefined
+          }
+        >
+          <span className="kicker">
+            {news.label}
+            {w.sample && !news.page ? " · Example" : ""}
+          </span>
+          <span className="dispatchText">
+            <span>{news.text}</span>
+            {Link === "button" && <ChevronRight aria-hidden="true" />}
+          </span>
+        </Link>
+      )}
+      {w.journey && w.live && !w.sale && <ShopLink w={w} />}
       <HomeCard who="owner" {...{ w, visit, open }} />
       <HomeCard who="claude" {...{ w, visit, open }} />
+      {w.journey && (
+        <p className="launchNote">
+          {w.sample ? "Example launch. " : ""}Accounts, purchases, social posts,
+          ads and payments are simulated. Only the demo shop accepts an order.
+        </p>
+      )}
     </section>
   );
 }
@@ -317,7 +422,22 @@ function Records({ w, orders, page, chat, sample }) {
                 <p>{o.item}</p>
               </section>
             ))}
-      {sample ? (
+      {w.journey ? (
+        <>
+          {w.sale && (
+            <>
+              <p>Demo order · ${w.sale.price} · No payment taken</p>
+              {w.tasks.find((t) => t.id === "reply")?.output && (
+                <>
+                  <h3>Confirmation draft · Unsent</h3>
+                  <p>{w.tasks.find((t) => t.id === "reply").output}</p>
+                </>
+              )}
+            </>
+          )}
+          {w.live && <ShopLink w={w} />}
+        </>
+      ) : sample ? (
         <small>Recording {noun}s requires live chat.</small>
       ) : (
         <>
@@ -353,10 +473,12 @@ function WorkList({ w, who, open }) {
         </section>
       ))}
       <footer>
-        {w.sample
-          ? "Example tasks and sample drafts."
-          : "Claude starts drafts as prerequisites are completed."}{" "}
-        Nothing is published, sent or purchased.
+        {w.journey
+          ? "External operations are simulated. Only the demo checkout is interactive."
+          : w.sample
+            ? "Example tasks and sample drafts."
+            : "Claude starts drafts as prerequisites are completed."}{" "}
+        {!w.journey && "Nothing is published, sent or purchased."}
       </footer>
     </section>
   );
@@ -364,7 +486,8 @@ function WorkList({ w, who, open }) {
 function Work({ w, open, act, busy, starting, visit, orders }) {
   const tasks = w.tasks || [],
     failed = w.error || planExpired(w.planning);
-  if (tasks.length) return <Dashboard {...{ w, open, visit, orders }} />;
+  if (tasks.length)
+    return <Dashboard {...{ w, open, visit, orders, act, busy }} />;
   return (
     <section className="workView">
       {failed ? (
@@ -504,6 +627,7 @@ function Composer({
   initial,
   scope,
   textOnly,
+  savePhoto,
   onDraft,
 }) {
   const [text, set] = useS(""),
@@ -571,7 +695,11 @@ function Composer({
             alt="Attached"
             src={"data:image/jpeg;base64," + image}
           />
-          <small>Sent with this message only</small>
+          <small>
+            {savePhoto
+              ? "Saved with your brief for use in the demo shop"
+              : "Sent with this message only"}
+          </small>
           <Close on={() => pic("")} />
         </div>
       )}
@@ -666,7 +794,8 @@ export function Workspace({ s, send, update, refresh }) {
   const task = w?.tasks?.find((t) => "task:" + t.id === page),
     key = sheet?.key,
     conversation = w?.tasks?.find((t) => "task:" + t.id === key),
-    ownerTask = conversation?.assignee === "owner" ? conversation : null,
+    ownerTask =
+      !w?.journey && conversation?.assignee === "owner" ? conversation : null,
     waitingOn = ownerTask ? blocked(ownerTask, w.tasks) : [],
     brief = key === "brief",
     messages = w?.threads[key] || [],
@@ -689,7 +818,7 @@ export function Workspace({ s, send, update, refresh }) {
   }
   function open(id) {
     const selected = w.tasks.find((t) => t.id === id);
-    if (selected?.assignee === "owner") {
+    if (!w.journey && selected?.assignee === "owner") {
       const thread = "task:" + id;
       chat("none", thread);
       if (
@@ -721,7 +850,13 @@ export function Workspace({ s, send, update, refresh }) {
   }
   function chat(
     initial = "type",
-    k = task ? "task:" + task.id : page === "brief" ? "brief" : "main",
+    k = task
+      ? "task:" + task.id
+      : page.startsWith("asset:")
+        ? "task:" + assetTask(w, page.slice(6))
+        : page === "brief"
+          ? "brief"
+          : "main",
   ) {
     E("");
     I(false);
@@ -749,6 +884,16 @@ export function Workspace({ s, send, update, refresh }) {
         const target = (x) => x.workspace?.tasks?.find((t) => t.id === data.id);
         if (
           current.id !== s.id ||
+          (data.approve &&
+            (current.workspace?.shopKey !== w.shopKey ||
+              JSON.stringify(
+                data.id === "identity"
+                  ? current.workspace?.assets.brand
+                  : current.workspace?.assets,
+              ) !==
+                JSON.stringify(
+                  data.id === "identity" ? w.assets.brand : w.assets,
+                ))) ||
           (action === "chat" &&
             (JSON.stringify(current.workspace?.brief) !==
               JSON.stringify(w.brief) ||
@@ -779,7 +924,13 @@ export function Workspace({ s, send, update, refresh }) {
       )
     )
       return;
-    if (await act("choose", { idea })) chat("none", "brief");
+    if (
+      await act("choose", {
+        idea,
+        journey: !new URLSearchParams(location.search).has("planner"),
+      })
+    )
+      chat("none", "brief");
   }
   async function start() {
     if (busy) return;
@@ -805,9 +956,9 @@ export function Workspace({ s, send, update, refresh }) {
       {error}
     </div>
   );
-  const briefView = w && <Brief b={w.brief} changed={w.changed} />;
+  const briefView = w && <Brief b={w.brief} changed={w.changed} w={w} />;
   const detail = !!page;
-  const orders = s.orders || [];
+  const orders = w?.journey ? (w.sale ? [w.sale] : []) : s.orders || [];
   const tabRoot = (started || starting) && !detail;
   return (
     <main className={"mobile " + (sheet && !closing ? "chatOpen" : "")}>
@@ -822,7 +973,9 @@ export function Workspace({ s, send, update, refresh }) {
             >
               <Menu />
             </button>
-            <strong className="businessName">{w.brief.title}</strong>
+            <strong className="businessName">
+              {w.assets?.brand?.approved ? w.assets.brand.name : w.brief.title}
+            </strong>
           </>
         ) : (
           <>
@@ -852,6 +1005,13 @@ export function Workspace({ s, send, update, refresh }) {
       {!sheet && !settings && err}
       {!started && !starting ? (
         <Landing {...{ choose, w, busy }} />
+      ) : page.startsWith("asset:") ? (
+        <Asset w={w} k={page.slice(6)} open={open} />
+      ) : task && w.journey ? (
+        <StudioTask
+          {...{ w, t: task, open, visit, act, busy }}
+          back={() => switchTab("work")}
+        />
       ) : task ? (
         <Detail
           key={task.id}
@@ -884,17 +1044,7 @@ export function Workspace({ s, send, update, refresh }) {
                 Business brief<small>Current agreement</small>
               </span>
             </button>
-            {w.tasks
-              ?.filter((t) => t.output || t.result)
-              .map((t) => (
-                <button key={t.id} onClick={() => open(t.id)}>
-                  <FileText />
-                  <span>
-                    {t.title}
-                    <small>{t.done ? "Completed" : "Draft"}</small>
-                  </span>
-                </button>
-              ))}
+            {w.journey && <Tiles w={w} visit={visit} />}
           </div>
         </section>
       )}
@@ -906,11 +1056,13 @@ export function Workspace({ s, send, update, refresh }) {
             </button>
             <button className="hint" onClick={() => chat()}>
               Ask Claude
-              {task
-                ? " about this task"
-                : page === "brief"
-                  ? " about the brief"
-                  : "…"}
+              {page.startsWith("asset:")
+                ? " about this asset"
+                : task
+                  ? " about this task"
+                  : page === "brief"
+                    ? " about the brief"
+                    : "…"}
             </button>
             <button aria-label="Voice input" onClick={() => chat("mic")}>
               <Mic />
@@ -948,9 +1100,46 @@ export function Workspace({ s, send, update, refresh }) {
                 : "Claude creates a plan and starts drafting wherever it can."}
             </p>
             <p>
-              Nothing is sent to customers. The original Marlow shop runs
-              separately from the planner.
+              No external messages, purchases or payments. The original Marlow
+              shop runs separately.
             </p>
+            {w?.journey && (
+              <details className="experiment">
+                <summary>{launchPhase(w)} · Activity</summary>
+                {w.events.length ? (
+                  w.events
+                    .slice()
+                    .reverse()
+                    .map((e, i) => <p key={i}>{e.message}</p>)
+                ) : (
+                  <p>Business updates will appear here.</p>
+                )}
+              </details>
+            )}
+            {w?.journey && w.tasks && !sample && (
+              <ChangePreview send={send} version={s.version} />
+            )}
+            {w?.tasks && !w.journey && (
+              <>
+                <small>
+                  Start a separate knitwear walkthrough. Your current plan stays
+                  available under Previous plans.
+                </small>
+                <button
+                  className="secondary"
+                  disabled={!!busy}
+                  onClick={async () => {
+                    if (await act("tryLaunch")) {
+                      M(false);
+                      switchTab("work");
+                      chat("none", "brief");
+                    }
+                  }}
+                >
+                  Try the knitwear launch
+                </button>
+              </>
+            )}
             {!started && !sample && (
               <label className="exampleChoice">
                 <input
@@ -969,7 +1158,15 @@ export function Workspace({ s, send, update, refresh }) {
                   "data:application/json;charset=utf-8," +
                   encodeURIComponent(
                     JSON.stringify(
-                      { brief: w.approved, sample: w.sample, tasks: w.tasks },
+                      {
+                        brief: w.brief,
+                        details: w.details,
+                        approved: w.approved,
+                        approvedDetails: w.approvedDetails,
+                        strategy: w.strategy,
+                        sample: w.sample,
+                        tasks: w.tasks,
+                      },
                       null,
                       2,
                     ),
@@ -979,7 +1176,7 @@ export function Workspace({ s, send, update, refresh }) {
                 Download brief and plan
               </a>
             )}
-            {w?.tasks && !sample && (
+            {w?.tasks && !w.live && (!sample || w.journey) && (
               <>
                 <button
                   className="secondary"
@@ -1002,6 +1199,12 @@ export function Workspace({ s, send, update, refresh }) {
             {s.savedPlans?.length > 0 && (
               <>
                 <h3>Previous plans</h3>
+                {w?.live && (
+                  <small>
+                    Switching pauses this demo shop link until you restore its
+                    plan.
+                  </small>
+                )}
                 {s.savedPlans.map((plan, index) => (
                   <button
                     key={index}
@@ -1113,8 +1316,15 @@ export function Workspace({ s, send, update, refresh }) {
                   </button>
                 )}
                 {!started && !starting && (
-                  <button className="primary" disabled={!!busy} onClick={start}>
-                    Get started <ArrowRight />
+                  <button
+                    className="primary"
+                    disabled={!!busy || unsent}
+                    onClick={start}
+                  >
+                    {unsent
+                      ? "Send or clear your message first"
+                      : "Get started"}{" "}
+                    <ArrowRight />
                   </button>
                 )}
               </div>
@@ -1146,11 +1356,15 @@ export function Workspace({ s, send, update, refresh }) {
                   ) : (
                     <div className="bubble assistant">
                       {brief
-                        ? sample
-                          ? "Open the brief to review it before getting started."
-                          : started
-                            ? "Tell me what you’d like to change in the brief. Your existing tasks will stay as they are."
-                            : "I’ve put together a first brief. Tell me what you’d like to change and I’ll update it here."
+                        ? w.journey && !started
+                          ? sample
+                            ? "Try a one-commission studio with the example sweaters. I’ll prepare a brand and shop for you to review. All external operations are simulated."
+                            : "I’d start with a small, made-to-order collection. I can handle pricing, the brand, the shop and finding your first customer. You’ll review the brand and launch.\n\nWhich sweater would you love to make again? Share a photo if you have one, or start with the example knits. I’ll add what we decide to your brief. Accounts, spending and promotion are simulated here."
+                          : sample
+                            ? "Open the brief to review it before getting started."
+                            : started
+                              ? "Tell me what you’d like to change in the brief. Your existing tasks will stay as they are."
+                              : "I’ve put together a first brief. Tell me what you’d like to change and I’ll update it here."
                         : conversation
                           ? "What would you like to discuss about this work?"
                           : "What would you like to work on? I can see your brief, plan and recorded results."}
@@ -1158,7 +1372,15 @@ export function Workspace({ s, send, update, refresh }) {
                   )}
                   {messages.map((m, i) => (
                     <div key={i} className={"bubble " + m.role}>
-                      {m.image && <small>Photo shared for this turn</small>}
+                      {m.photo !== undefined ? (
+                        <img
+                          className="savedPhoto"
+                          alt="Saved product"
+                          src={photoURL(w, String(m.photo))}
+                        />
+                      ) : (
+                        m.image && <small>Photo shared for this turn</small>
+                      )}
                       {m.text}
                       {m.order && (
                         <div className="orderProposal">
@@ -1249,6 +1471,7 @@ export function Workspace({ s, send, update, refresh }) {
             {err}
             {(!ownerTask || (!ownerTask.done && !waitingOn.length)) && (
               <Composer
+                savePhoto={w.journey && brief && !started}
                 onDraft={setUnsent}
                 initial={sheet.initial}
                 scope={ownerTask ? "reply" : scope}

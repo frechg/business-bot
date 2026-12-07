@@ -5,9 +5,11 @@ import QR from 'qrcode'
 import {products,sizes} from './catalog.js'
 import {frame} from './store.js'
 import './style.css'
+import {CustomerShop} from './studio.jsx'
 import {Workspace} from './workspace.jsx'
 const id=location.pathname.match(/^\/shop\/([a-f0-9-]+)/)?.[1]
-const endpoint=id?'/api/shop/'+id:'/api/run'
+const boutique=location.pathname.match(/^\/boutique\/([a-f0-9-]{36})$/)?.[1]
+const endpoint=boutique?'/api/boutique/'+boutique:id?'/api/shop/'+id:'/api/run'
 async function get(data){const r=await fetch(endpoint,data?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)}:{});const d=await r.json();if(!r.ok)throw Error(d.error||'Please try again.');return d}
 function Sheet({title,close,children,wide=false}){
  const ref=useRef();useEffect(()=>{let el=ref.current;el.showModal();return()=>el.close()},[])
@@ -80,6 +82,6 @@ function App(){
  function update(v){epoch.current++;set(old=>old?.id===v.id&&old.version>v.version?old:v)}
  async function refresh(){const n=epoch.current;try{let v=await get();if(n===epoch.current){set(v);E('')}}catch(e){E(e.message)}}
  useEffect(()=>{refresh();let t=setInterval(refresh,1800);window.addEventListener('focus',refresh);return()=>{clearInterval(t);window.removeEventListener('focus',refresh)}},[])
- return !s?<p className="pad">{error||'Opening the studio…'}</p>:id?<Buyer s={s} refresh={refresh}/>:location.pathname==="/studio"?<><a className="returnLink" href="/">← Back to Work · Separate Marlow demo</a><Owner s={s} update={update} refresh={refresh}/></>:<Workspace s={s} send={get} update={update} refresh={refresh}/>
+ return !s?<p className="pad">{error||'Opening the studio…'}</p>:boutique?<CustomerShop shop={s} send={get} refresh={refresh}/>:id?<Buyer s={s} refresh={refresh}/>:location.pathname==="/studio"?<><a className="returnLink" href="/">← Back to Work · Separate Marlow demo</a><Owner s={s} update={update} refresh={refresh}/></>:<Workspace s={s} send={get} update={update} refresh={refresh}/>
 }
 createRoot(document.getElementById('app')).render(<App/>)

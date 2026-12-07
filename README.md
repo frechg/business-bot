@@ -6,12 +6,32 @@ Use Node 22.16+ and run `npm ci`, then `npm run dev`. Open http://127.0.0.1:4317
 
 Use the same hostname throughout to retain the owner cookie.
 
-## Brief to Work at /
+## Independent knitwear launch at /
+
+Choose **A knitwear studio** in a fresh browser. From an older plan, use **Menu → Try the knitwear launch**. The old plan is preserved under Previous plans. Switching away from an open shop suspends its link until you restore it.
+
+1. Review the brief in chat. In live mode try “My cream crewneck takes 15 hours and $42 of yarn. I like forest green.” Share a product photo or use the examples. Open the pinned brief to inspect the saved details. Get started accepts the brief.
+2. Watch independent work start. Tap the highlighted brand review when it arrives. In live mode ask for a change in that task’s chat. Approving the identity releases the domain, account and creative work.
+3. Explore Business. Each tile represents something the owner can revisit. Internal drafts remain in Work. Tap either card header for all tasks and retry any interrupted step there.
+4. Review the actual shop, launch copy and packaging. Approval opens a demo shop on this server. The domain, accounts, packaging purchase, social post, ad campaign and payment setup are simulations. No external publishing, spend, payment or shipping occurs.
+5. Open the shop link in another tab, choose a piece and place a demo order with a nickname. Return to Home. One order fills capacity, pauses the simulated campaign and gives the maker a knitting task. Orders shows the unsent confirmation once ready.
+6. Open the menu for the activity history. With API access, **Explore a change** lets you try “I can’t knit for two weeks.” The preview reads current commitments and suggests changes without applying them.
+
+Live mode uses Claude for decisions, optional supporting tasks, copy, pricing and identity choices. The launch sequence has explicit milestones. A reusable shop layout, three drawn logo motifs and two type styles keep the demo reliable. Without an API key the launch uses example content. The fixed example option also allows a predictable plan with live chat available when configured.
+
+Use demo data. Photos sent to the initial knitwear brief are stored locally. Selected photos, product details and branding become visible to anyone with the approved shop link. Live calls send relevant business information and chat input to Claude. Reset changes the owner session and leaves old runs in SQLite. This local prototype needs access controls, data deletion and API abuse protection before public hosting.
+
+See [How the launch works](ARCHITECTURE.md) for state transitions and boundaries. Run `npm run build` and `npm test`. With a server running, set TEST_URL to its origin and run `node tests/launch.mjs` for the sample walkthrough or `LIVE=1 node tests/launch.mjs` for the paid model walkthrough. Use a keyless server for the sample tests.
+
+## Earlier open planning experiment
+
+Choose lessons or open /?planner=1 in a fresh session for the earlier free-form planner. The following controls apply to that experiment.
+
 
 1. Choose a sweater studio or knitting lessons. The discovery card is reserved for later. Revise the brief through conversation with Claude. The pinned card opens the brief while the composer stays in place. State a decision in brief chat to update the affected fields, or explicitly request a brief change from another chat. A saved change lists the updated fields.
 2. Get started approves the current brief. Claude proposes tasks, owners, dependencies and completion criteria. Home shows the first objective, customer and order counts, and a short update. Tap a heading or count for the full list. The top card opens your task conversation or Claude’s task details. Extra card edges indicate more work in the stack. Claude’s star turns while drafts run, unless reduced motion is enabled.
 3. Tap a ready owner task to open its conversation. Claude asks one focused question. Reply, then tap Mark complete. The app saves the outcome and releases dependent work. Reopen the task to read the exchange. Claude can finish internal decisions and writing independently. Look under Handled by Claude to inspect them. External operations are proposals only.
-4. Business contains the latest brief and tasks with drafts or results. The bottom composer opens the main, task or brief conversation depending on location. A photo is compressed and sent for one turn only. Dictation depends on browser support and microphone permission.
+4. Business contains the latest brief. Drafts and results stay with their tasks. The bottom composer opens the main, task or brief conversation depending on location. A photo is compressed and sent for one turn only. Dictation depends on browser support and microphone permission.
 5. Use the top-left menu to make a new plan from the current brief and its conversation. Previous plans retain their own tasks and chats. Switch back from the same menu or download the active brief and tasks as JSON. Reset leaves both the planner and Marlow run in this browser. For simultaneous comparisons use separate browser profiles. Editing the brief after launch leaves the existing plan intact and pauses automatic drafts while it differs from the approved version.
 
 Live planning requests structured task data from Claude. The app checks required fields, distinct task IDs and dependencies before starting work. If planning fails, Try again reuses the saved brief.

@@ -57,6 +57,12 @@ export function workGroups(tasks, who, releases = unlockCounts(tasks)) {
 }
 
 function taskHint(task, tasks, paused, unlocks) {
+  if (task.id === "identity" && task.kind === "owner")
+    return "Review the name, logo and colors";
+  if (task.id === "approve" && task.kind === "owner")
+    return "Preview the shop and campaign";
+  if (task.kind === "simulate") return "Simulated operation";
+  if (task.kind === "owner") return "View the commission";
   const state = status(task, tasks);
   if (state === "Retry") return "Open to retry";
   if (state === "For review") return "Review Claude’s draft";
@@ -133,6 +139,16 @@ export function workSummary(tasks, who, paused) {
 }
 
 export function latest(w, orders) {
+  if (w.sale)
+    return {
+      text:
+        w.sale.customer +
+        " ordered " +
+        w.sale.item +
+        ". I closed the commission slot and paused the simulated campaign.",
+      page: "orders",
+      label: "Your first order",
+    };
   const order = orders.at(-1);
   const recent = w.tasks
     .filter((t) => t.updatedAt)

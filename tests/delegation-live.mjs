@@ -14,7 +14,7 @@ try {
   const read = async () =>
     (await (await p.request.get(new URL("/api/run", base).href)).json())
       .workspace;
-  await p.goto(base);
+  await p.goto(new URL("/?planner=1",base).href);
   await p.getByText("A knitwear studio", { exact: true }).click();
   await click("Get started");
   await p

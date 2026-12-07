@@ -7,7 +7,7 @@ const b = await chromium.launch();
 try {
   const p = await b.newPage({ viewport: { width: 390, height: 844 } });
   p.setDefaultTimeout(95000);
-  await p.goto(process.env.TEST_URL);
+  await p.goto(new URL("/?planner=1",process.env.TEST_URL).href);
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   await p.getByText("A knitwear studio", { exact: true }).click();
   const card = p.getByRole("button", { name: "View brief" });

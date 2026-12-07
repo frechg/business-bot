@@ -1,0 +1,468 @@
+// The demo fixes the operations it can perform. Claude chooses the positioning,
+// creative work, pricing and extra preparation. Only the server changes authority.
+const steps = [
+  ["brand", "Design the brand", [], "Develop a name, wordmark and palette."],
+  [
+    "collection",
+    "Build the collection and set prices",
+    [],
+    "Choose a focused offer, price it and write the listings.",
+  ],
+  ["pack", "Choose packaging", [], "Plan a small first supply order."],
+  [
+    "identity",
+    "Review your brand",
+    ["brand"],
+    "Approve the identity before I use it across the shop.",
+    "owner",
+  ],
+  [
+    "domain",
+    "Register the shop domain",
+    ["identity"],
+    "Reserve a matching demo address.",
+    "simulate",
+  ],
+  [
+    "social",
+    "Set up Instagram",
+    ["identity"],
+    "Prepare the profile and bio.",
+    "simulate",
+  ],
+  [
+    "ads",
+    "Set up the ads account",
+    ["identity"],
+    "Prepare the advertising account. No spend.",
+    "simulate",
+  ],
+  [
+    "payments",
+    "Set up payments",
+    ["identity"],
+    "Prepare checkout in test mode.",
+    "simulate",
+  ],
+  [
+    "site",
+    "Build the storefront",
+    ["identity", "collection"],
+    "Bring the collection and identity together in a working shop.",
+  ],
+  [
+    "creative",
+    "Write the launch post and ad",
+    ["identity", "collection"],
+    "Create a social post and a separate ad for the first customer.",
+  ],
+  [
+    "approve",
+    "Review your shop and launch",
+    ["site", "creative", "pack", "domain", "payments", "social", "ads"],
+    "Check the shop, campaign and packaging before opening the demo.",
+    "owner",
+  ],
+  [
+    "supplies",
+    "Order packaging",
+    ["approve"],
+    "Place the approved example supply order.",
+    "simulate",
+  ],
+  [
+    "publish",
+    "Publish the launch post",
+    ["approve"],
+    "Share the approved post on the simulated profile.",
+    "simulate",
+  ],
+  [
+    "campaign",
+    "Launch the campaign",
+    ["publish"],
+    "Start the demo campaign with no real spend.",
+    "simulate",
+  ],
+  [
+    "open",
+    "Open the demo checkout",
+    ["campaign", "supplies"],
+    "Accept one demo order through the shop link.",
+  ],
+];
+export function job(id, title, dependsOn, description, kind = "create") {
+  return {
+    id,
+    title,
+    dependsOn,
+    description,
+    completion: description,
+    kind,
+    assignee: kind === "owner" ? "owner" : "claude",
+    internal: kind !== "owner",
+  };
+}
+const clean = (s, n = 1500) => {
+  if (typeof s !== "string" || !s.trim() || s.length > n)
+    throw Error("Invalid data");
+  return s.trim();
+};
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+export function operatingContext(w) {
+  return {
+    preparation: w.tasks
+      ?.filter((t) => t.kind === "private" && t.output)
+      .map((t) => ({ title: t.title, result: t.output })),
+    brief: w.approved || w.brief,
+    details: w.approvedDetails ?? w.details,
+    photos: w.photos?.length || 0,
+    strategy: w.strategy,
+    assets: w.assets,
+    sale: w.sale,
+  };
+}
+export async function launchPlan(w, ask) {
+  const p = w.sample
+    ? {
+        strategy:
+          "Open one commission at a time. Start with people who already love natural knitwear.",
+        extra: [],
+      }
+    : await ask(
+        'Plan a one-slot independent knitwear launch. Return JSON {"strategy":"specific audience, positioning and launch decisions","extra":[{"title":"short action","description":"specific private writing or decision","feeds":"site, creative, collection, pack or none"}]}. The app already builds a brand, collection, pricing, shop, packaging and simulated domain, Instagram, payments and ad campaign with brand and launch approvals. Add only useful independent private preparation beyond these. Choose which later deliverable should use each result via feeds. Use none when independent. Avoid redundant work. No external actions. Respect the brief. ' +
+          JSON.stringify(operatingContext(w)),
+      );
+  const tasks = steps.map((args) => job(...args));
+  for (const [i, x] of (p.extra || []).entries()) {
+    tasks.push(
+      job(
+        "prep-" + i,
+        clean(x.title, 120),
+        [],
+        clean(x.description),
+        "private",
+      ),
+    );
+    if (["site", "creative", "collection", "pack"].includes(x.feeds))
+      tasks.find((t) => t.id === x.feeds).dependsOn.push("prep-" + i);
+  }
+  return {
+    tasks,
+    strategy: clean(p.strategy),
+    assets: {},
+    events: [],
+    shopKey: crypto.randomUUID(),
+  };
+}
+const sample = {
+  brand: {
+    name: "Alder & Loop",
+    tagline: "Slow knits for everyday rituals",
+    ink: "#344838",
+    paper: "#f3e9d7",
+    accent: "#be633a",
+    style: "serif",
+    mark: "loop",
+    story:
+      "A loop of yarn and a woodland palette echo the natural fibers. The open lettering feels like the label inside a favorite sweater.",
+  },
+  collection: {
+    reason:
+      "Example prices allow for materials and knitting time. Check the margin against your own costs before launch.",
+    products: [
+      {
+        name: "The Coast crew",
+        price: 285,
+        copy: "A soft cream crewneck with a generous collar, knitted one stitch at a time.",
+        photo: "cream",
+      },
+      {
+        name: "The Orchard knit",
+        price: 265,
+        copy: "Warm rust, a relaxed silhouette and a textured finish for cool mornings.",
+        photo: "rust",
+      },
+    ],
+  },
+  pack: {
+    text: "One recycled mailer, tissue and a handwritten care card. Allow about $6 for this first parcel.",
+  },
+  site: {
+    headline: "Made slowly, just for you.",
+    intro:
+      "Choose a piece and I’ll knit it to order. I make one sweater at a time.",
+  },
+  creative: {
+    post: "The first commission is open. Choose a knit and I’ll make it just for you. Find the collection in the shop.",
+    headline: "One sweater. Yours.",
+    ad: "A hand-knit layer for years of wear. Explore our first made-to-order collection.",
+    audience: "People who follow independent makers and slow fashion.",
+  },
+  reply: {
+    text: "Thank you for choosing a hand-knit piece. Your commission is reserved. I’ll confirm the timing with you shortly.",
+  },
+};
+const prompts = {
+  brand:
+    'Design a distinctive identity. Return {"name":"short brand name","tagline":"short line","ink":"dark #rrggbb","paper":"light #rrggbb","accent":"#rrggbb","style":"serif or sans","mark":"loop, star or ridge","story":"two sentences about the choices"}.',
+  collection:
+    'Choose the collection and prices. Return {"reason":"explain price, costs, capacity and any assumptions privately","products":[{"name":"product","price":285,"copy":"customer-facing description","photo":"cream, rust or uploaded photo index as a string starting at 0"}]}. Use the owner’s pieces and photos when provided. Otherwise use the example cream or rust sweater photos. Never invent verified material claims.',
+  pack: 'Return {"text":"a small packaging order with quantities and estimated cost"}. Do not claim an order was placed.',
+  site: 'Write the public storefront in the brand voice. Return {"headline":"short hero","intro":"one or two welcoming sentences"}. One open commission only.',
+  creative:
+    'Write distinct public Instagram and advertising copy for this collection. Return {"post":"organic post","headline":"short ad headline","ad":"ad copy","audience":"private targeting rationale"}. No invented links, discounts or claims.',
+  reply:
+    'Draft an unsent confirmation for this customer. No invented dates or promises. Return {"text":"message"}.',
+  private:
+    'Do the requested private work now. Return {"text":"concise result"}.',
+};
+const pick = (v, options) => (options.includes(v) ? v : options[0]);
+export function validateBrand(x) {
+  const color = (v) => (/^#[0-9a-f]{6}$/i.test(v) ? v : clean(null));
+  return {
+    name: clean(x.name, 80),
+    tagline: clean(x.tagline),
+    story: clean(x.story),
+    ink: color(x.ink),
+    paper: color(x.paper),
+    accent: color(x.accent),
+    style: pick(x.style, ["serif", "sans"]),
+    mark: pick(x.mark, ["loop", "star", "ridge"]),
+  };
+}
+export async function createWork(w, t, ask) {
+  const id = t.kind === "private" ? "private" : t.id;
+  if (t.kind === "simulate" || id === "open" || w.sample)
+    await wait(
+      t.kind === "simulate" ? 2600 + t.id.length * 110 : w.sample ? 1250 : 800,
+    );
+  if (!prompts[id]) return {};
+  const x = w.sample
+    ? sample[id]
+    : await ask(
+        prompts[id] +
+          " Return JSON only. Use the business as context. Never put private costs, owner notes or income goals into public copy. " +
+          JSON.stringify({
+            business: operatingContext(w),
+            task: t.description,
+          }),
+      );
+  if (id === "brand") return validateBrand(x);
+  if (id === "collection") {
+    if (!Array.isArray(x.products) || !x.products.length)
+      throw Error("Invalid collection");
+    return {
+      reason: clean(x.reason),
+      products: x.products.map((p, i) => {
+        const price = Number(p.price);
+        if (!Number.isFinite(price) || price <= 0) throw Error("Invalid price");
+        const photo = String(p.photo);
+        return {
+          name: clean(p.name, 100),
+          copy: clean(p.copy),
+          price: Math.round(price * 100) / 100,
+          photo: w.photos?.[Number(photo)]
+            ? String(Number(photo))
+            : w.photos?.length
+              ? String(i % w.photos.length)
+              : pick(photo, ["cream", "rust"]),
+        };
+      }),
+    };
+  }
+  if (id === "site")
+    return { headline: clean(x.headline), intro: clean(x.intro) };
+  if (id === "creative")
+    return Object.fromEntries(
+      ["post", "headline", "ad", "audience"].map((k) => [k, clean(x[k])]),
+    );
+  return { text: clean(x.text) };
+}
+export function complete(w, t, message) {
+  Object.assign(t, {
+    running: null,
+    done: true,
+    automatic: t.assignee === "claude",
+    result: message,
+    update: message,
+    updatedAt: Date.now(),
+  });
+  w.events.push({ type: t.id, at: t.updatedAt, message });
+}
+export function applyWork(w, t, value) {
+  const a = w.assets;
+  const slug =
+    a.brand?.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "")
+      .slice(0, 28) || "knitstudio";
+  let message;
+  switch (t.id) {
+    case "brand":
+      a.brand = value;
+      message = "Your brand is ready to review.";
+      break;
+    case "collection":
+      a.collection = value;
+      message = "The collection is priced and ready to preview.";
+      break;
+    case "pack":
+      a.pack = { ...value, state: "Proposed" };
+      message = "I’ve picked packaging for your first parcel.";
+      break;
+    case "domain":
+      a.domain = { name: slug + ".example" };
+      message = "I reserved " + a.domain.name + " in the simulation.";
+      break;
+    case "social":
+      a.social = { name: "@" + slug, bio: a.brand.tagline };
+      message = "The demo Instagram profile is ready.";
+      break;
+    case "ads":
+      a.ads = { name: a.brand.name + " · Meta Ads", state: "Ready" };
+      message = "The simulated ads account is ready.";
+      break;
+    case "payments":
+      a.payments = { name: "Demo checkout", state: "Test mode" };
+      message = "Test checkout is configured. No payments will be taken.";
+      break;
+    case "site":
+      a.site = value;
+      message = "Your storefront is ready to preview.";
+      break;
+    case "creative":
+      a.creative = value;
+      message = "The launch post and ad are ready to review.";
+      break;
+    case "supplies":
+      a.pack.state = "Ordered · simulation";
+      message = "Packaging ordered in the simulation.";
+      break;
+    case "publish":
+      a.social.published = true;
+      message = "The launch post is live on your simulated profile.";
+      break;
+    case "campaign":
+      a.ads.state = "Running";
+      message = "The simulated campaign is running.";
+      break;
+    case "open":
+      w.live = true;
+      message = "Your demo shop is open. Visit it to place the first order.";
+      break;
+    default:
+      t.output = value.text;
+      message =
+        t.id === "reply"
+          ? "A customer confirmation is ready to review. Nothing was sent."
+          : "Finished · " + t.title;
+  }
+  complete(w, t, message);
+}
+export function approve(w, t) {
+  if (w.changed || t.assignee !== "owner") return false;
+  if (t.id === "identity") {
+    w.assets.brand.approved = true;
+    complete(w, t, "Brand approved. I’m setting up your shop and accounts.");
+  } else if (t.id === "approve") {
+    complete(
+      w,
+      t,
+      "Launch approved. I’m opening the demo shop and starting the simulated campaign.",
+    );
+  } else if (t.id === "knit") {
+    complete(w, t, "Your first sweater is ready to pack.");
+    w.tasks.push(
+      job(
+        "pack-order",
+        "Pack the sweater for " + w.sale.customer,
+        ["knit"],
+        "Pack the finished sweater and arrange delivery.",
+        "owner",
+      ),
+    );
+  } else if (t.id === "pack-order")
+    complete(w, t, "Your first demo order is packed.");
+  else return false;
+  return true;
+}
+export function photoURL(w, key) {
+  return /^\d+$/.test(key) && w.photos?.[Number(key)]
+    ? "data:image/jpeg;base64," + w.photos[Number(key)]
+    : "/" + (key === "rust" ? "rust" : "cream") + ".jpg";
+}
+export function storefront(w) {
+  const { brand, site, collection } = w.assets;
+  const { name, tagline, ink, paper, accent, mark, style } = brand;
+  return {
+    brand: { name, tagline, ink, paper, accent, mark, style },
+    site,
+    closed: !!w.sale,
+    products: collection.products.map((p) => ({
+      ...p,
+      photo: photoURL(w, p.photo),
+    })),
+  };
+}
+export function receive(w, data) {
+  const p = w.assets.collection.products[data.product];
+  const customer = typeof data.name === "string" ? data.name.trim() : "";
+  if (
+    !w.live ||
+    w.sale ||
+    !Number.isInteger(data.product) ||
+    !p ||
+    !customer ||
+    customer.length > 32 ||
+    !["XS", "S", "M", "L", "XL"].includes(data.size)
+  )
+    return false;
+  const sale = (w.sale = {
+    id: crypto.randomUUID(),
+    customer,
+    item: p.name + " · " + data.size,
+    price: p.price,
+    at: Date.now(),
+  });
+  w.assets.ads.state = "Paused · commission full";
+  w.events.push({
+    type: "order_received",
+    at: sale.at,
+    message:
+      customer +
+      " ordered " +
+      sale.item +
+      ". Checkout closed and the demo campaign paused.",
+  });
+  w.tasks.push(
+    job(
+      "knit",
+      "Knit " + customer + "’s sweater",
+      ["open"],
+      sale.item + " · $" + sale.price + ". Your first commission is reserved.",
+      "owner",
+    ),
+    job(
+      "reply",
+      "Prepare the order confirmation",
+      ["open"],
+      "Draft an unsent reply for the maker.",
+    ),
+  );
+  return true;
+}
+
+// Derive the phase from committed facts. Parallel tasks retain independent states.
+export function launchPhase(w) {
+  if (w.tasks?.find((t) => t.id === "pack-order")?.done)
+    return "First order packed";
+  if (w.sale) return "Fulfilling the first order";
+  if (w.live) return "Open for a commission";
+  if (w.changed) return "Reviewing a brief change";
+  if (w.tasks?.find((t) => t.id === "approve")?.done) return "Opening the shop";
+  if (w.assets?.brand?.approved) return "Preparing to launch";
+  if (w.tasks) return "Building the business";
+  if (w.planning) return "Creating the plan";
+  return "Shaping the brief";
+}
