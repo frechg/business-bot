@@ -1,4 +1,4 @@
-# Business Bot
+# Talus
 
 A mobile web experiment in delegating a small business. The owner chooses the work she wants to keep. The first order shows whether the shop respects that agreement.
 
@@ -8,9 +8,9 @@ Use the same hostname throughout to retain the owner cookie.
 
 ## Brief to Work at /
 
-1. Choose a sweater studio or knitting lessons. The discovery card is reserved for later. Tap the brief in the conversation, edit directly or ask Claude for changes. The composer stays in place as you move between the conversation and the brief.
-2. Start business approves the current brief. Claude proposes tasks, owners, dependencies and completion criteria. Work groups them by what needs your attention, what Claude can do, what is waiting and what is complete.
-3. Open a task to see prerequisites and what it unlocks. Discuss it in its own thread. Record a result and mark it complete to release dependent work. Claude prepares up to three eligible text drafts automatically per plan, including in parallel. Additional drafts can be started individually. Review and confirm completion yourself. External operations are proposals only.
+1. Choose a sweater studio or knitting lessons. The discovery card is reserved for later. Tap the brief in the conversation, edit directly or ask Claude for changes. The pinned card opens the brief while the composer stays in place. State a decision in brief chat to update the affected fields, or explicitly request a brief change from another chat. A saved change lists the updated fields.
+2. Get started approves the current brief. Claude proposes tasks, owners, dependencies and completion criteria. Work groups them by what needs your attention, what Claude can do, what is waiting and what is complete.
+3. Open a task to see prerequisites and what it unlocks. Discuss it in its own thread. Record a result and mark it complete to release dependent work. Claude starts all eligible text drafts automatically, including in parallel. Review and confirm completion yourself. External operations are proposals only.
 4. Business contains the latest brief and tasks with drafts or results. The bottom composer opens the main, task or brief conversation depending on location. A photo is compressed and sent for one turn only. Dictation depends on browser support and microphone permission.
 5. Use the ellipsis to download the approved brief and current tasks as JSON before starting fresh. Reset leaves both the planner and Marlow run in this browser. For simultaneous comparisons use separate browser profiles. Editing the brief after launch leaves the existing plan intact and pauses automatic drafts while it differs from the approved version.
 

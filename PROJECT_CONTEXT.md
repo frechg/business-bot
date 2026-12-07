@@ -1,4 +1,4 @@
-# Business Bot · Product intent and decisions
+# Talus · Product intent and decisions
 
 Read this alongside README.md for the runnable flow. This records the thinking behind the first prototype. Later decisions from Galen take precedence. Keep this document current when the product direction changes.
 
@@ -45,11 +45,13 @@ Why Anthropic is a hypothesis worth testing. Claude could help people discover a
 
 The first objective makes the owner's ambition actionable. For a maker it might be getting a first paying order. Opening a shop is one possible step. Preserve the distinction between the longer-term goal, operating agreement and observable first objective.
 
-Start with two editable suggested briefs and a deferred discovery option. Selecting an idea opens a conversation sheet. The brief slides into view inside it, with the same composer. Start business approves the brief, closes the sheet and opens Work. The two persistent tabs are Work (what is happening and where the owner can help) and Business (the brief and accumulated outputs). Chat slides over the current view and hides the tabs. Its scope follows the business, task or brief.
+Start with two editable suggested briefs and a deferred discovery option. Selecting an idea opens a conversation sheet. The brief slides into view inside it, with the same composer. Get started approves the brief, closes the sheet and opens Work. The two persistent tabs are Work (what is happening and where the owner can help) and Business (the brief and accumulated outputs). Chat slides over the current view and hides the tabs. Its scope follows the business, task or brief.
 
-Let Claude propose tasks before choosing an execution taxonomy. Observe what it actually delegates, which dependencies are necessary, what could run together and how choices change the plan. In one early run the only initial task belonged to the maker. Claude deferred channel selection until copy approval. Keep these findings visible when judging the plan. Avoid silently manufacturing activity. Decide later which actions to implement and how to clearly simulate others.
+Keep the brief card pinned above Get started while chatting. Clear decisions in brief chat should update the relevant fields and preserve unrelated constraints. Show which fields actually changed. Keep the tab bar icon-only.
 
-Implementation in src/briefs.js, src/planning.js and src/workspace.jsx. One SQLite run contains the editable brief, approved snapshot, plan, outputs and scoped threads. Chat sees shared facts, summarized task state and its recent thread. Record consequential decisions in the brief or task result. There is no automatic memory extraction, task creation from chat or replanning yet. Draft calls run independently on the Node server with version-checked merges, a three-draft automatic allowance and manual review. Jobs can be interrupted by a restart and retried. They can prepare text, never perform external work. This is a local experiment.
+Let Claude propose tasks before choosing an execution taxonomy. There is no application task count or draft quota. Observe what it actually delegates, which dependencies are necessary, what could run together and how choices change the plan. In one early run the only initial task belonged to the maker. Claude deferred channel selection until copy approval. Keep these findings visible when judging the plan. Avoid silently manufacturing activity. Decide later which actions to implement and how to clearly simulate others.
+
+Implementation in src/briefs.js, src/planning.js and src/workspace.jsx. One SQLite run contains the editable brief, approved snapshot, plan, outputs and scoped threads. Chat sees shared facts, summarized task state and its recent thread. Record consequential decisions in the brief or task result. There is no automatic memory extraction, task creation from chat or replanning yet. Draft calls run independently on the Node server with version-checked merges and manual review. Jobs can be interrupted by a restart and retried. They can prepare text, never perform external work. This is a local experiment.
 
 The original Marlow buyer loop remains available separately at /studio while the plan experiment is open-ended. Connecting a generated plan to that consequential buyer event remains important. The following notes describe that earlier walkthrough and its constraints.
 

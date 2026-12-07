@@ -73,7 +73,6 @@ function Close({ on }) {
 function Landing({ choose, w, busy }) {
   return (
     <section className="welcome enter">
-      <span className="kicker">Your first business</span>
       <h1>
         What would you
         <br />
@@ -152,7 +151,11 @@ function Brief({ b, save, busy, changed, editing }) {
         <>
           <div className="line">
             <span className="kicker">Business brief</span>
-            <button className="textBtn" onClick={() => set({ ...b })}>
+            <button
+              className="textBtn"
+              disabled={busy}
+              onClick={() => set({ ...b })}
+            >
               Edit brief
             </button>
           </div>
@@ -315,7 +318,7 @@ function Work({ w, open, act, busy, starting }) {
           <footer>
             {w.sample
               ? "Example tasks and sample drafts."
-              : "Claude prepares up to three drafts automatically. Open any ready task to start more."}{" "}
+              : "Claude starts drafts as prerequisites are completed."}{" "}
             Nothing is published, sent or purchased.
           </footer>
         </>
@@ -421,6 +424,19 @@ async function jpeg(file) {
   if (data.length > 550000) throw Error();
   return data;
 }
+function Thinking() {
+  return (
+    <div
+      className="bubble assistant dots"
+      role="status"
+      aria-label="Claude is responding"
+    >
+      <i />
+      <i />
+      <i />
+    </div>
+  );
+}
 function Composer({ submit, busy, disabled, initial, scope }) {
   const [text, set] = useS(""),
     [image, pic] = useS(""),
@@ -464,10 +480,13 @@ function Composer({ submit, busy, disabled, initial, scope }) {
   async function send(e) {
     e.preventDefault();
     if (disabled || busy || (!text.trim() && !image)) return;
-    if (await submit(text.trim() || "Please look at this photo.", image)) {
-      set("");
-      pic("");
-      N("");
+    const sent = text.trim() || "Please look at this photo.";
+    set("");
+    pic("");
+    N("");
+    if (!(await submit(sent, image))) {
+      set(text);
+      pic(image);
     }
   }
   return (
@@ -504,6 +523,7 @@ function Composer({ submit, busy, disabled, initial, scope }) {
         />
         <button
           type="button"
+          disabled={busy || disabled}
           aria-label="Attach photo"
           onClick={() => file.current.click()}
         >
@@ -513,7 +533,12 @@ function Composer({ submit, busy, disabled, initial, scope }) {
           ref={input}
           rows="1"
           aria-label="Message Claude"
-          placeholder={"Ask about " + scope}
+          readOnly={busy || disabled}
+          placeholder={
+            scope === "the brief"
+              ? "Ask Claude to change the brief…"
+              : "Ask about " + scope
+          }
           maxLength={2000}
           value={text}
           onChange={(e) => set(e.target.value)}
@@ -533,6 +558,7 @@ function Composer({ submit, busy, disabled, initial, scope }) {
         ) : (
           <button
             type="button"
+            disabled={busy || disabled}
             aria-label="Dictate"
             aria-pressed={listening}
             onClick={voice}
@@ -548,6 +574,7 @@ export function Workspace({ s, send, update, refresh }) {
   const w = s.workspace,
     started = !!w?.approved,
     sample = s.mode === "Sample";
+  const [pending, setPending] = useS(null);
   const [example, setExample] = useS(false);
   const [tab, T] = useS("work"),
     [page, P] = useS(""),
@@ -566,11 +593,14 @@ export function Workspace({ s, send, update, refresh }) {
     key = sheet?.key,
     brief = key === "brief",
     messages = w?.threads[key] || [],
-    scope = brief
-      ? "the brief"
-      : key === "main"
-        ? "your business"
-        : "this task";
+    responding =
+      pending?.thread === key && !!pending && messages.length === pending.count,
+    scope =
+      brief || inside
+        ? "the brief"
+        : key === "main"
+          ? "your business"
+          : "this task";
   function go(p) {
     P(p);
     window.scrollTo(0, 0);
@@ -670,7 +700,7 @@ export function Workspace({ s, send, update, refresh }) {
   }
   useEffect(() => {
     if (!inside) threadEnd.current?.scrollIntoView({ block: "nearest" });
-  }, [messages.length, inside, key]);
+  }, [messages.length, inside, key, responding]);
   const err = error && (
     <div className="error" role="alert">
       {error}
@@ -709,7 +739,7 @@ export function Workspace({ s, send, update, refresh }) {
               ? tab === "work"
                 ? "Work"
                 : "Business"
-              : "Business Bot"}
+              : "Talus"}
           </span>
         )}
         <button
@@ -799,6 +829,7 @@ export function Workspace({ s, send, update, refresh }) {
             ].map(([id, Icon, label]) => (
               <button
                 key={id}
+                aria-label={label}
                 aria-current={tab === id ? "page" : undefined}
                 onClick={() => {
                   if (editing && !confirm("Discard edits?")) return;
@@ -806,8 +837,7 @@ export function Workspace({ s, send, update, refresh }) {
                   switchTab(id);
                 }}
               >
-                <Icon />
-                {label}
+                <Icon aria-hidden="true" />
               </button>
             ))}
           </nav>
@@ -823,7 +853,7 @@ export function Workspace({ s, send, update, refresh }) {
             <p>
               {sample
                 ? "Sample mode. Edit briefs directly and explore example tasks."
-                : "Claude API enabled. Starting creates a plan and up to three automatic text drafts. Chats and additional drafts also use API credits."}
+                : "Claude creates a plan and starts drafting wherever it can."}
             </p>
             <p>
               Nothing is sent to customers. The original Marlow shop runs
@@ -913,22 +943,32 @@ export function Workspace({ s, send, update, refresh }) {
               </b>
               <Close on={dismiss} />
             </header>
-            {!started && !starting && (
+            {brief && (!inside || !started) && (
               <div className="launch">
-                <button
-                  className="primary"
-                  disabled={!!busy || editing}
-                  onClick={start}
-                >
-                  Start business <ArrowRight />
-                </button>
-                <small>
-                  {editing
-                    ? "Save or cancel your edits first."
-                    : sample
-                      ? "Approve this brief and open an example plan."
-                      : "Approve this brief. Claude will plan and begin up to three drafts."}
-                </small>
+                {!inside && (
+                  <button
+                    className="briefCard"
+                    aria-label="View brief"
+                    onClick={() => I(true)}
+                  >
+                    <BookOpen />
+                    <span>
+                      <small>Business brief</small>
+                      <strong>{w.brief.title}</strong>
+                      <small>{w.brief.objective}</small>
+                    </span>
+                    <ChevronRight />
+                  </button>
+                )}
+                {!started && !starting && (
+                  <button
+                    className="primary"
+                    disabled={!!busy || editing}
+                    onClick={start}
+                  >
+                    Get started <ArrowRight />
+                  </button>
+                )}
               </div>
             )}
             <div className="viewport">
@@ -937,47 +977,49 @@ export function Workspace({ s, send, update, refresh }) {
                   <span className="kicker">
                     {sample ? "Sample mode" : "Claude"}
                   </span>
-                  {brief ? (
-                    <>
-                      <p>
-                        {started
-                          ? "Here’s the latest brief. Changes won’t rewrite your existing tasks."
-                          : "I put together a starting brief. Take a look, change anything you like, or start when it feels right."}
-                      </p>
-                      <button className="briefCard" onClick={() => I(true)}>
-                        <span className="line">
-                          <BookOpen />
-                          <ChevronRight />
-                        </span>
-                        <strong>{w.brief.title}</strong>
-                        <small>{w.brief.objective}</small>
-                        <span className="textBtn">View brief</span>
-                      </button>
-                    </>
-                  ) : (
-                    <p>
-                      {task
+                  <div className="bubble assistant">
+                    {brief
+                      ? sample
+                        ? "Open the brief to review or edit it."
+                        : started
+                          ? "Tell me what you’d like to change in the brief. Your existing tasks will stay as they are."
+                          : "I’ve put together a first brief. Tell me what you’d like to change and I’ll update it here."
+                      : task
                         ? "Let’s work through “" +
                           task.title +
                           "”. Record the outcome on the task when you’re ready."
                         : "What would you like to work on? I can see your brief, plan and recorded results."}
-                    </p>
-                  )}
+                  </div>
                   {messages.map((m, i) => (
                     <div key={i} className={"bubble " + m.role}>
                       {m.image && <small>Photo shared for this turn</small>}
                       {m.text}
                       {m.updated && (
                         <button className="textBtn" onClick={() => I(true)}>
+                          {m.changedFields?.length && (
+                            <small>
+                              Updated ·{" "}
+                              {m.changedFields.map((k) => fields[k]).join(", ")}
+                            </small>
+                          )}
                           View updated brief <ChevronRight />
                         </button>
                       )}
                     </div>
                   ))}
+                  {responding && (
+                    <>
+                      <div className="bubble user">
+                        {pending.image && <small>Photo attached</small>}
+                        {pending.message}
+                      </div>
+                      <Thinking />
+                    </>
+                  )}
                   <div ref={threadEnd} />
                 </div>
                 <div className="briefPane" inert={!inside}>
-                  {brief && (
+                  {(brief || inside) && (
                     <Brief
                       key={JSON.stringify(w.brief) + inside}
                       b={w.brief}
@@ -990,20 +1032,32 @@ export function Workspace({ s, send, update, refresh }) {
                 </div>
               </div>
             </div>
-            {busy === "chat" && (
-              <small className="feedback" role="status">
-                Claude is responding…
-              </small>
+            {inside && responding && (
+              <div className="inlineThinking">
+                <Thinking />
+              </div>
             )}
-            {inside && messages.length > 0 && (
+            {inside && !responding && messages.length > 0 && (
               <button
                 className="feedback"
                 disabled={editing}
                 onClick={() => I(false)}
               >
-                {messages.at(-1).updated ? "Brief updated · " : ""}Read
-                conversation <ChevronRight />
+                {messages.at(-1).updated
+                  ? "Updated " +
+                    (messages
+                      .at(-1)
+                      .changedFields?.map((k) => fields[k].toLowerCase())
+                      .join(", ") || "brief") +
+                    " · "
+                  : ""}
+                Read conversation <ChevronRight />
               </button>
+            )}
+            {editing && (
+              <small className="feedback">
+                Save or cancel your manual edits to chat.
+              </small>
             )}
             {sample && (
               <small className="feedback">
@@ -1017,9 +1071,19 @@ export function Workspace({ s, send, update, refresh }) {
               scope={scope}
               busy={!!busy}
               disabled={sample || editing}
-              submit={(message, image) =>
-                act("chat", { thread: key, message, image })
-              }
+              submit={async (message, image) => {
+                setPending({
+                  thread: key,
+                  message,
+                  image: !!image,
+                  count: messages.length,
+                });
+                try {
+                  return await act("chat", { thread: key, message, image });
+                } finally {
+                  setPending(null);
+                }
+              }}
             />
           </section>
         </Modal>

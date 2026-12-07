@@ -12,21 +12,26 @@ p.setDefaultTimeout(9000);
 const click = (name) => p.getByRole("button", { name, exact: true }).click();
 const shot = async (name) => {
   if (process.env.SHOTS)
-    await p.screenshot({ path: process.env.SHOTS + "/" + name + ".png" });
+    await p.screenshot({
+      path: process.env.SHOTS + "/" + name + ".png",
+      animations: "disabled",
+    });
 };
 try {
   await p.goto(base);
   await p.getByText("A knitwear studio", { exact: true }).waitFor();
+  assert.equal(await p.title(), "Talus");
+  assert.equal(await p.getByText("Your first business").count(), 0);
   await shot("landing");
   await p.getByText("A knitwear studio", { exact: true }).click();
-  await p.getByText("View brief").waitFor();
+  await p.getByRole("button", { name: "View brief" }).waitFor();
   await p
     .locator("dialog")
     .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   await shot("chat");
   const composer = p.getByLabel("Message Claude");
   const y = (await composer.boundingBox()).y;
-  await p.getByText("View brief").click();
+  await p.getByRole("button", { name: "View brief" }).click();
   await p.getByText("Edit brief", { exact: true }).waitFor();
   await p
     .locator(".track")
@@ -40,10 +45,11 @@ try {
   await click("Close");
   await p.locator("dialog").waitFor({ state: "hidden" });
   await p.getByText("Continue your brief").click();
-  await click("Start business");
+  await click("Get started");
   await p.getByText("Choose your first collection", { exact: true }).waitFor();
   await p.getByText("For review", { exact: true }).first().waitFor();
   await p.getByRole("heading", { name: "Sell one cream sweater" }).waitFor();
+  assert.equal((await p.locator("nav").innerText()).trim(), "");
   await shot("work");
   await p.getByText("Choose your first collection", { exact: true }).click();
   await p.getByText("Discuss this task").click();
@@ -65,7 +71,7 @@ try {
   await shot("assets");
   await p.getByText("Current agreement").click();
   await p.getByText("Ask Claude about the brief").click();
-  await p.getByText("View brief").waitFor();
+  await p.getByRole("button", { name: "View brief" }).waitFor();
   await click("Close");
   await p.locator("dialog").waitFor({ state: "hidden" });
   await click("Work");
@@ -75,7 +81,7 @@ try {
   p.once("dialog", (d) => d.accept());
   await click("Start a fresh demo");
   await p.getByText("Knitting lessons", { exact: true }).click();
-  await click("Start business");
+  await click("Get started");
   await p.getByText("Choose a first project", { exact: true }).waitFor();
   assert.deepEqual(errors, []);
   console.log("Mobile workspace passed");

@@ -98,11 +98,9 @@ test("parallel drafts merge, wait for review and use recorded decisions downstre
   pending[2]({ draft: "combined" });
   await until(call, (w) => w.tasks[2].output);
   await call("finish", { id: "c" });
-  w = await call();
-  assert.equal(status(w.tasks[3], w.tasks), "Ready");
-  await call("draft", { id: "d" });
-  pending[3]({ draft: "manual" });
-  await until(call, (w) => w.tasks[3].output === "manual");
+  await until(call, () => pending.length === 4);
+  pending[3]({ draft: "automatic" });
+  await until(call, (w) => w.tasks[3].output === "automatic");
 });
 test("brief edits reach planning, conversations remain scoped, malformed plans can retry", async () => {
   const brief = { ...ideas.studio, limits: "Eight hours" };
@@ -116,7 +114,7 @@ test("brief edits reach planning, conversations remain scoped, malformed plans c
           : [task("a", ["missing"])],
       };
     }
-    return { reply: "OK", brief };
+    return { reply: "OK", changes: { limits: brief.limits } };
   });
   await call();
   await call("choose", { idea: "studio" });
@@ -130,4 +128,40 @@ test("brief edits reach planning, conversations remain scoped, malformed plans c
   assert.equal(w.threads["task:brief"].length, 2);
   assert.equal(w.approved.limits, "Eight hours");
   await call("chat", { thread: "task:unknown", message: "Help" }, 400);
+});
+
+test("a large plan starts every eligible draft and preserves simultaneous results", async () => {
+  const tasks = Array.from({ length: 24 }, (_, i) => task("item-" + i));
+  const call = session((prompt) =>
+    prompt.startsWith("Plan") ? { tasks } : { draft: "Ready to review" },
+  );
+  await call();
+  await call("choose", { idea: "studio" });
+  await call("plan");
+  const w = await until(call, (w) => w.tasks?.every((t) => t.output));
+  assert.equal(w.tasks.length, 24);
+});
+test("chat merges just the changed brief fields, including from main, and reports only saved edits", async () => {
+  const call = session((prompt) => ({
+    reply: "OK",
+    changes: prompt.includes("A hypothetical question")
+      ? {}
+      : { goal: "Earn $1,000 per month." },
+  }));
+  await call();
+  await call("choose", { idea: "studio" });
+  const w = await call("chat", {
+    thread: "main",
+    message: "Update the brief goal",
+  });
+  assert.deepEqual(w.brief, {
+    ...ideas.studio,
+    goal: "Earn $1,000 per month.",
+  });
+  assert.deepEqual(w.threads.main.at(-1).changedFields, ["goal"]);
+  const same = await call("chat", {
+    thread: "brief",
+    message: "A hypothetical question",
+  });
+  assert.equal(same.threads.brief.at(-1).updated, false);
 });
