@@ -1,10 +1,12 @@
+import {actions,workspace} from './planning.js'
 import {products,sizes,brief,prompt} from './catalog.js'
 import {clean,sample} from './store.js'
 const json=(obj,status=200,headers={})=>Response.json(obj,{status,headers:{'cache-control':'no-store',...headers}})
 const fail=(s,m)=>json({error:m},s)
 const fresh=()=>({id:crypto.randomUUID(),started:false,brand:false,photos:[],live:false,order:null,version:0})
 export function modelMode(env){return env.ANTHROPIC_API_KEY?'API':env.localClaude?'Local Claude':'Sample'}
-async function ask(env,input){
+async function ask(env,input,image){
+ if(image){if(typeof image!=='string'||image.length>550000||!/^[A-Za-z0-9+/]+=*$/.test(image))throw Error("Invalid image");input=[{type:"image",source:{type:"base64",media_type:"image/jpeg",data:image}},{type:"text",text:input}]}
  let raw
  if(env.ANTHROPIC_API_KEY){
  let r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':env.ANTHROPIC_API_KEY,'anthropic-version':'2023-06-01','content-type':'application/json'},body:JSON.stringify({model:env.ANTHROPIC_MODEL||'claude-sonnet-4-6',max_tokens:6500,messages:[{role:'user',content:input}]}),signal:AbortSignal.timeout(85000)})
@@ -21,7 +23,7 @@ export async function api(req,env){
  if(!post&&req.method!=='GET')return fail(405,'Method')
  if(post&&(req.headers.get('origin')&&new URL(req.headers.get('origin')).host!==url.host||!req.headers.get('content-type')?.startsWith('application/json')))return fail(403,'Invalid request')
  let data={}
- if(post){let raw=await req.text();if(raw.length>4000)return fail(413,'Too long');try{data=JSON.parse(raw)}catch{return fail(400,'Invalid input')}}
+ if(post){let raw=await req.text();if(raw.length>580000)return fail(413,'Too long');try{data=JSON.parse(raw)}catch{return fail(400,'Invalid input')}}
  await db.prepare('CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY,owner TEXT UNIQUE,version INTEGER,state TEXT)').run()
  const shop=path.match(/^\/api\/shop\/([a-f0-9-]+)$/)
  if(!shop&&path!=='/api/run')return fail(404,'Missing')
@@ -48,6 +50,7 @@ export async function api(req,env){
  }
  if(data.version!==s.version)return conflict()
  const a=data.action
+ if(actions.includes(a))return workspace({db,s,data,ask:(input,image)=>ask(env,input,image),sample:modelMode(env)==='Sample',save,view,fail,json})
  if(a==='start'&&!s.started)s.started=Date.now()
  else if(a==='brand'&&s.started&&!s.brand)s.brand=true
  else if(a==='photos'&&s.started&&!s.photos.length&&Array.isArray(data.ids)&&data.ids.length&&data.ids.length<=2&&data.ids.every(id=>products.some(p=>p.id===id)))s.photos=[...new Set(data.ids)]

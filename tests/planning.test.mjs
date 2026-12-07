@@ -1,0 +1,133 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { api } from "../src/api.js";
+import { readPlan } from "../src/planning.js";
+import { ideas, status } from "../src/briefs.js";
+const task = (id, dependsOn = [], assignee = "claude") => ({
+  id,
+  title: id,
+  description: "Prepare " + id,
+  completion: "Reviewed",
+  assignee,
+  dependsOn,
+});
+test("accepts unordered dependencies and rejects invalid plans", () => {
+  assert.equal(readPlan([task("b", ["a"]), task("a")]).length, 2);
+  for (const plan of [
+    [],
+    [task("a", ["b"])],
+    [task("a"), task("a")],
+    [task("a", ["b"]), task("b", ["a"])],
+    [task("a", [], "unknown")],
+  ])
+    assert.throws(() => readPlan(plan));
+});
+function session(model) {
+  const db = new DatabaseSync(":memory:");
+  const env = {
+    localClaude: async (prompt) => JSON.stringify(await model(prompt)),
+    DB: {
+      prepare(sql) {
+        const stmt = db.prepare(sql);
+        return {
+          bind(...args) {
+            return {
+              first: () => stmt.get(...args),
+              run: () => ({ meta: stmt.run(...args) }),
+            };
+          },
+          run: () => stmt.run(),
+        };
+      },
+    },
+  };
+  let cookie = "",
+    version = 0;
+  return async (action, data = {}, code = 200) => {
+    const r = await api(
+      new Request("http://localhost/api/run", {
+        method: action ? "POST" : "GET",
+        headers: { cookie, "content-type": "application/json" },
+        body: action ? JSON.stringify({ action, version, ...data }) : undefined,
+      }),
+      env,
+    );
+    if (r.headers.has("set-cookie"))
+      cookie = r.headers.get("set-cookie").split(";")[0];
+    const body = await r.json();
+    assert.equal(r.status, code, body.error);
+    if (r.ok) version = body.version;
+    return body.workspace;
+  };
+}
+async function until(call, check) {
+  for (let i = 0; i < 80; i++) {
+    const w = await call();
+    if (check(w)) return w;
+    await new Promise((r) => setTimeout(r, 5));
+  }
+  assert.fail("Timed out waiting for workspace");
+}
+test("parallel drafts merge, wait for review and use recorded decisions downstream", async () => {
+  const pending = [],
+    prompts = [];
+  const call = session(async (prompt) => {
+    if (prompt.startsWith("Plan"))
+      return {
+        tasks: [task("a"), task("b"), task("c", ["a", "b"]), task("d", ["c"])],
+      };
+    prompts.push(prompt);
+    return new Promise((resolve) => pending.push(resolve));
+  });
+  await call();
+  await call("choose", { idea: "studio" });
+  await call("plan");
+  await until(call, (w) => pending.length === 2 && w.tasks[1].running);
+  pending[1]({ draft: "second" });
+  await until(call, (w) => w.tasks[1].output);
+  pending[0]({ draft: "first" });
+  let w = await until(call, (w) => w.tasks[0].output);
+  assert.equal(w.tasks[1].output, "second");
+  assert.equal(status(w.tasks[2], w.tasks), "Waiting");
+  await call("finish", { id: "c" }, 400);
+  await call("finish", { id: "a", result: "Use cream wool" });
+  await call("finish", { id: "b" });
+  await until(call, () => pending.length === 3);
+  assert.match(prompts[2], /Use cream wool/);
+  pending[2]({ draft: "combined" });
+  await until(call, (w) => w.tasks[2].output);
+  await call("finish", { id: "c" });
+  w = await call();
+  assert.equal(status(w.tasks[3], w.tasks), "Ready");
+  await call("draft", { id: "d" });
+  pending[3]({ draft: "manual" });
+  await until(call, (w) => w.tasks[3].output === "manual");
+});
+test("brief edits reach planning, conversations remain scoped, malformed plans can retry", async () => {
+  const brief = { ...ideas.studio, limits: "Eight hours" };
+  let attempts = 0;
+  const call = session((prompt) => {
+    if (prompt.startsWith("Plan")) {
+      assert.match(prompt, /Eight hours/);
+      return {
+        tasks: attempts++
+          ? [task("brief", [], "owner")]
+          : [task("a", ["missing"])],
+      };
+    }
+    return { reply: "OK", brief };
+  });
+  await call();
+  await call("choose", { idea: "studio" });
+  await call("chat", { thread: "brief", message: "Eight hours please" });
+  await call("plan");
+  await until(call, (w) => w.error);
+  await call("plan");
+  await until(call, (w) => w.tasks);
+  const w = await call("chat", { thread: "task:brief", message: "Help" });
+  assert.equal(w.threads.brief.length, 2);
+  assert.equal(w.threads["task:brief"].length, 2);
+  assert.equal(w.approved.limits, "Eight hours");
+  await call("chat", { thread: "task:unknown", message: "Help" }, 400);
+});

@@ -35,13 +35,25 @@ Why Anthropic is a hypothesis worth testing. Claude could help people discover a
 ## Design decisions
 
 - **Discovery precedes this demo.** Imagine Claude drawing on what the person chooses to share about skills, interests, time and goals. It proposes a business and checks for fit. Start the playable prototype when that conversation has produced a brief.
-- **The living brief is an agreement.** Capture desired outcome, role, constraints, approvals and evidence of success. Claude can propose how to verify progress. In the full product a change should identify affected promises and update downstream work. Today the brief is fixed.
+- **The living brief is an agreement.** Capture desired outcome, role, constraints, approvals and evidence of success. Claude can propose how to verify progress. In the full product a change should identify affected promises and update downstream work. The original Marlow checkout uses a fixed brief. The planner supports editing.
 - **Work is home.** Galen calls the recurring activity “tending.” On return, a person should recognize their business, see what changed and know whether they need to act. Show the storefront, product, order or message itself. Chat can be invoked on a specific item. Avoid making someone reconstruct state from a transcript.
 - **Make the handoff visible.** Starting should feel like the business begins moving. Keep visual continuity. Reveal independent work, then bring decisions forward as they become ready. Show dependencies honestly. Let completed work recede. Avoid artificial progress percentages and prolonged theatrical waiting.
 - **Keep it personal.** A maker should recognize her own taste and products. Names, colors, type, photos, prices, income goal and current UI are provisional. The one-slot rule matters because it changes what happens later.
 - **Design for the domain.** A maker needs commissions and photos. A neighborhood lawn service might need routes and recurring bookings. Start with one excellent experience. A general interface or multiple verticals can wait.
 
-## The demo in one breath
+## Current direction · Brief to Work
+
+The first objective makes the owner's ambition actionable. For a maker it might be getting a first paying order. Opening a shop is one possible step. Preserve the distinction between the longer-term goal, operating agreement and observable first objective.
+
+Start with two editable suggested briefs and a deferred discovery option. Selecting an idea opens a conversation sheet. The brief slides into view inside it, with the same composer. Start business approves the brief, closes the sheet and opens Work. The two persistent tabs are Work (what is happening and where the owner can help) and Business (the brief and accumulated outputs). Chat slides over the current view and hides the tabs. Its scope follows the business, task or brief.
+
+Let Claude propose tasks before choosing an execution taxonomy. Observe what it actually delegates, which dependencies are necessary, what could run together and how choices change the plan. In one early run the only initial task belonged to the maker. Claude deferred channel selection until copy approval. Keep these findings visible when judging the plan. Avoid silently manufacturing activity. Decide later which actions to implement and how to clearly simulate others.
+
+Implementation in src/briefs.js, src/planning.js and src/workspace.jsx. One SQLite run contains the editable brief, approved snapshot, plan, outputs and scoped threads. Chat sees shared facts, summarized task state and its recent thread. Record consequential decisions in the brief or task result. There is no automatic memory extraction, task creation from chat or replanning yet. Draft calls run independently on the Node server with version-checked merges, a three-draft automatic allowance and manual review. Jobs can be interrupted by a restart and retried. They can prepare text, never perform external work. This is a local experiment.
+
+The original Marlow buyer loop remains available separately at /studio while the plan experiment is open-ended. Connecting a generated plan to that consequential buyer event remains important. The following notes describe that earlier walkthrough and its constraints.
+
+## The original Marlow demo in one breath
 
 Move from “That's my business” to “I just need to knit.”
 
@@ -54,13 +66,13 @@ Move from “That's my business” to “I just need to knit.”
 
 **The first sale is the ending to protect.** If the opening looks like a website generator, spend more of the demo after launch. Stay with the same maker. The broader vision can be illustrated with one later scene.
 
-## What is real today
+## What is real in Marlow
 
 React, esbuild, Node and SQLite. No general agent framework. See src/app.jsx for Work and review sheets, src/catalog.js for facts and prompts, src/api.js for transitions, src/store.js for generated content isolation and local.mjs for the server. The owner cookie and shop ID serve different purposes. Version checks guard competing orders. Polling updates the owner view. Launch exposes a route on the current host. Localhost links work on that computer only.
 
 The brief, brand, images, timing and incoming inquiry are prepared. Live Claude calls generate the page, campaign, revision and reply when configured. Samples are labeled. Orders persist. Capacity enforcement is deterministic. No payments, ads, outbound communication, real browser operations or multi-day autonomous execution occur. This is an interaction prototype. It does not establish model readiness.
 
-## Next decisions, in order
+## Earlier Marlow priorities
 
 1. Let Galen use the current build. Capture his reactions before redesigning. Look closely at the transition into Work, whether the shop feels personally owned, and whether the first order lands emotionally.
 2. Verify the full mobile loop and deployment early. Two independent sessions, both approval orders, a revision, refresh, competing buyers, failed generation and reset. Check generated prices, product labels, availability and checkout controls. Preserve the last good draft. Protect paid calls and owner data before exposing a hosted demo.

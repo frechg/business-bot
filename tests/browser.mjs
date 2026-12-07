@@ -6,7 +6,7 @@ const b = await chromium.launch(),
     p.screenshot({ path: "/tmp/studio-" + n + ".png", animations: "disabled" });
 try {
   p.on("pageerror", (e) => console.log(e.message));
-  await p.goto("http://127.0.0.1:4317");
+  await p.goto((process.env.TEST_URL || "http://127.0.0.1:4317") + "/studio");
   await p.getByText("Start my business").waitFor();
   await shot(1);
   await click("Start my business");

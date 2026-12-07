@@ -5,6 +5,7 @@ import QR from 'qrcode'
 import {products,sizes} from './catalog.js'
 import {frame} from './store.js'
 import './style.css'
+import {Workspace} from './workspace.jsx'
 const id=location.pathname.match(/^\/shop\/([a-f0-9-]+)/)?.[1]
 const endpoint=id?'/api/shop/'+id:'/api/run'
 async function get(data){const r=await fetch(endpoint,data?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)}:{});const d=await r.json();if(!r.ok)throw Error(d.error||'Please try again.');return d}
@@ -65,7 +66,7 @@ function Owner({s,update,refresh}){
  {!panel&&issue}
  {panel&&<Sheet wide={panel==='review'} close={close} title={({brief:'Business brief',settings:'Demo settings',brand:'Your brand',photos:'Your collection',review:'Review your shop',share:'Share Marlow',post:'Launch post',reply:'Customer inquiry'})[panel]}>
  {panel==='brief'&&<div className="pad"><Brief/></div>}
- {panel==='settings'&&<div className="pad"><p>Generation · {s.mode}</p><p>The workflow and setup timing are scripted. The shop link and demo orders work across sessions on this server. No ads, messages or payments are sent.</p>{started&&<button className="secondary" onClick={()=>P('brief')}><BookOpen/>View brief</button>}<button className="secondary" onClick={()=>act('reset')}><RotateCcw/>Start a fresh demo</button></div>}
+ {panel==='settings'&&<div className="pad"><p>Generation · {s.mode}</p><p>The workflow and setup timing are scripted. The shop link and demo orders work across sessions on this server. No ads, messages or payments are sent.</p>{started&&<button className="secondary" onClick={()=>P('brief')}><BookOpen/>View brief</button>}<button className="secondary" onClick={()=>{if(!s.workspace||confirm('This also leaves your current Work plan and chats. Start fresh?'))act('reset')}}><RotateCcw/>Start a fresh demo</button></div>}
  {panel==='photos'&&<div className="pad"><h2>What would you like to sell?</h2><p>Choose from these sample photos for your first collection.</p><div className="photos">{products.map(x=><button key={x.id} aria-pressed={ids.includes(x.id)} onClick={()=>I(ids.includes(x.id)?ids.filter(v=>v!==x.id):[...ids,x.id])}><img src={'/'+x.id+'.jpg'}/><b>{ids.includes(x.id)?<Check/>:<Plus/>}{x.name}</b><small>{x.color} · ${x.price}</small></button>)}</div><button className="primary" disabled={!ids.length||busy} onClick={()=>act('photos',{ids})}>Use selected photos</button></div>}
  {panel==='brand'&&<div className="pad"><Brand/><h2>Marlow Knitwear</h2><p>A quiet serif wordmark and colors drawn from wool, clay and the coast. This direction will carry through to your shop and launch post.</p><button className="primary" disabled={busy} onClick={()=>act('brand')}>Approve brand</button></div>}
  {panel==='share'&&<Share url={url}/>}
@@ -76,9 +77,9 @@ function Owner({s,update,refresh}){
 }
 function App(){
  const [s,set]=useState(null),[error,E]=useState('');const epoch=useRef(0)
- function update(v){epoch.current++;set(v)}
+ function update(v){epoch.current++;set(old=>old?.id===v.id&&old.version>v.version?old:v)}
  async function refresh(){const n=epoch.current;try{let v=await get();if(n===epoch.current){set(v);E('')}}catch(e){E(e.message)}}
  useEffect(()=>{refresh();let t=setInterval(refresh,1800);window.addEventListener('focus',refresh);return()=>{clearInterval(t);window.removeEventListener('focus',refresh)}},[])
- return !s?<p className="pad">{error||'Opening the studio…'}</p>:id?<Buyer s={s} refresh={refresh}/>:<Owner s={s} update={update} refresh={refresh}/>
+ return !s?<p className="pad">{error||'Opening the studio…'}</p>:id?<Buyer s={s} refresh={refresh}/>:location.pathname==="/studio"?<><a className="returnLink" href="/">← Back to Work · Separate Marlow demo</a><Owner s={s} update={update} refresh={refresh}/></>:<Workspace s={s} send={get} update={update} refresh={refresh}/>
 }
 createRoot(document.getElementById('app')).render(<App/>)

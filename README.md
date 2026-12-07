@@ -6,7 +6,21 @@ Use Node 22.16+ and run `npm ci`, then `npm run dev`. Open http://127.0.0.1:4317
 
 Use the same hostname throughout to retain the owner cookie.
 
-## Demo and sketch frames
+## Brief to Work at /
+
+1. Choose a sweater studio or knitting lessons. The discovery card is reserved for later. Tap the brief in the conversation, edit directly or ask Claude for changes. The composer stays in place as you move between the conversation and the brief.
+2. Start business approves the current brief. Claude proposes tasks, owners, dependencies and completion criteria. Work groups them by what needs your attention, what Claude can do, what is waiting and what is complete.
+3. Open a task to see prerequisites and what it unlocks. Discuss it in its own thread. Record a result and mark it complete to release dependent work. Claude prepares up to three eligible text drafts automatically per plan, including in parallel. Additional drafts can be started individually. Review and confirm completion yourself. External operations are proposals only.
+4. Business contains the latest brief and tasks with drafts or results. The bottom composer opens the main, task or brief conversation depending on location. A photo is compressed and sent for one turn only. Dictation depends on browser support and microphone permission.
+5. Use the ellipsis to download the approved brief and current tasks as JSON before starting fresh. Reset leaves both the planner and Marlow run in this browser. For simultaneous comparisons use separate browser profiles. Editing the brief after launch leaves the existing plan intact and pauses automatic drafts while it differs from the approved version.
+
+API mode uses credits for chat, planning and drafts. For a predictable walkthrough, select the example plan in settings before starting. Without a key, fixed example plans and drafts are automatic and chat is unavailable. Example plans do not adapt to edits. The settings switch affects planning and drafts only.
+
+## Original Marlow checkout at /studio
+
+The existing two-person shop is accessible from Business or settings. It uses its own fixed brief and workflow within the same demo record. Generated planning tasks are not wired to the shop yet.
+
+### Demo and sketch frames
 
 1. **Brief.** The maker has ten hours a week and accepts one commission at a time. She keeps design, photography, knitting and packing. She approves publication and spend. The income goal is illustrative. At the sample prices, two orders would fall short of $500 even before costs.
 2. **Start.** Tap Start my business. Disable the button during the save. Keep the header, return to the top and replace the brief with Work. Rows fade and rise over 380 ms with staggered starts through 390 ms. Respect reduced motion. Tap the studio name to revisit the brief.
@@ -25,4 +39,6 @@ For a future-state sketch, show the owner taking next week off. Preserve existin
 
 ## Verification and deployment
 
-With the server running, node tests/live.mjs exercises separate buyer and owner requests, publication, duplicate rejection and a rush reply. It uses credits in API mode. npm run e2e requires Playwright Chromium. The server binds locally. Before public hosting add access controls, generation budgets, persistent storage and link revocation. A production worker needs durable jobs, retries, reconciliation and explicit escalation on ambiguous commitments.
+Run `npm test` and `npm run build`. With Playwright Chromium installed, run `ANTHROPIC_API_KEY="" PORT=4319 npm run dev` and then `node tests/workspace.mjs` for the mobile sample flow. Use `TEST_URL=http://127.0.0.1:4319 npm run e2e` for sample checkout. For an explicitly paid live planning check, point `TEST_URL` at an API-enabled server and run `node tests/planner-live.mjs`.
+
+With the original demo server on 4317, node tests/live.mjs exercises separate buyer and owner requests, publication, duplicate rejection and a rush reply. It uses credits in API mode. npm run e2e requires Playwright Chromium. The server binds locally. Before public hosting add access controls, generation budgets, persistent storage and link revocation. A production worker needs durable jobs, retries, reconciliation and explicit escalation on ambiguous commitments.

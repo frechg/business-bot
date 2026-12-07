@@ -39,7 +39,7 @@ http
         let body = "";
         for await (const chunk of q.setEncoding("utf8")) {
           body += chunk;
-          if (body.length > 8000) {
+          if (body.length > 580000) {
             r.writeHead(413);
             return r.end();
           }
@@ -72,7 +72,7 @@ http
       }
       r.setHeader("Content-Type", "text/html; charset=utf-8");
       r.end(
-        '<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Business Bot · Knitwear studio</title><link rel="stylesheet" href="/app.css"><div id="app"></div><script src="/app.js"></script></html>',
+        '<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><title>Business Bot</title><link rel="stylesheet" href="/app.css"><div id="app"></div><script src="/app.js"></script></html>',
       );
     } catch (e) {
       console.error(e.name);

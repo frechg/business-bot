@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+const base = process.env.TEST_URL || "http://127.0.0.1:4319";
+const browser = await chromium.launch();
+const p = await browser.newPage({
+  viewport: { width: 390, height: 844 },
+  reducedMotion: process.env.MOTION || "reduce",
+});
+const errors = [];
+p.on("pageerror", (e) => errors.push(e.message));
+p.setDefaultTimeout(9000);
+const click = (name) => p.getByRole("button", { name, exact: true }).click();
+const shot = async (name) => {
+  if (process.env.SHOTS)
+    await p.screenshot({ path: process.env.SHOTS + "/" + name + ".png" });
+};
+try {
+  await p.goto(base);
+  await p.getByText("A knitwear studio", { exact: true }).waitFor();
+  await shot("landing");
+  await p.getByText("A knitwear studio", { exact: true }).click();
+  await p.getByText("View brief").waitFor();
+  await p
+    .locator("dialog")
+    .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  await shot("chat");
+  const composer = p.getByLabel("Message Claude");
+  const y = (await composer.boundingBox()).y;
+  await p.getByText("View brief").click();
+  await p.getByText("Edit brief", { exact: true }).waitFor();
+  await p
+    .locator(".track")
+    .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  assert.equal((await composer.boundingBox()).y, y);
+  await shot("brief");
+  await click("Edit brief");
+  await p.getByLabel("First objective").fill("Sell one cream sweater");
+  await click("Save brief");
+  await click("Back to chat");
+  await click("Close");
+  await p.locator("dialog").waitFor({ state: "hidden" });
+  await p.getByText("Continue your brief").click();
+  await click("Start business");
+  await p.getByText("Choose your first collection", { exact: true }).waitFor();
+  await p.getByText("For review", { exact: true }).first().waitFor();
+  await p.getByRole("heading", { name: "Sell one cream sweater" }).waitFor();
+  await shot("work");
+  await p.getByText("Choose your first collection", { exact: true }).click();
+  await p.getByText("Discuss this task").click();
+  await p.getByText(/Let’s work through/).waitFor();
+  await click("Close");
+  await p.locator("dialog").waitFor({ state: "hidden" });
+  await p
+    .getByPlaceholder("What should the next task know?")
+    .fill("Only cream sweaters");
+  await click("Mark complete");
+  await p.getByText("Only cream sweaters").waitFor();
+  await click("Back");
+  await p
+    .locator(".job")
+    .filter({ hasText: "Photograph the collection" })
+    .filter({ hasText: "Ready" })
+    .waitFor();
+  await click("Business");
+  await shot("assets");
+  await p.getByText("Current agreement").click();
+  await p.getByText("Ask Claude about the brief").click();
+  await p.getByText("View brief").waitFor();
+  await click("Close");
+  await p.locator("dialog").waitFor({ state: "hidden" });
+  await click("Work");
+  await p.reload();
+  await p.getByText("Sell one cream sweater", { exact: true }).waitFor();
+  await click("Demo settings");
+  p.once("dialog", (d) => d.accept());
+  await click("Start a fresh demo");
+  await p.getByText("Knitting lessons", { exact: true }).click();
+  await click("Start business");
+  await p.getByText("Choose a first project", { exact: true }).waitFor();
+  assert.deepEqual(errors, []);
+  console.log("Mobile workspace passed");
+} finally {
+  await browser.close();
+}
