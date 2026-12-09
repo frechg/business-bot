@@ -23,7 +23,6 @@ const names = {
   payments: "Payments",
   pack: "Packaging",
 };
-const simulated = ["domain", "social", "ads", "payments", "pack"];
 export const assetTask = (w, key) =>
   key === "brand" && !w.assets.brand?.approved ? "identity" : key;
 const mark = {
@@ -91,11 +90,10 @@ export function CustomerShop({ shop, send, refresh }) {
   const p = shop.products[pick];
   return (
     <main className="mobile customerShop">
-      <p className="notice">Demo shop · No payment or shipping</p>
       {state === "done" ? (
         <>
           <h1>Your order is in!</h1>
-          <p>The maker now has your demo commission. No payment was taken.</p>
+          <p>The maker received your request.</p>
         </>
       ) : p ? (
         <form
@@ -132,15 +130,15 @@ export function CustomerShop({ shop, send, refresh }) {
             </select>
           </label>
           <p>
-            Use a fictional name. The maker sees this order. In live mode Claude
-            uses it to draft a reply.
+            Use a nickname. This sends a test order to the maker. No payment or
+            shipping.
           </p>
           {state && state !== "busy" && <p role="alert">{state}</p>}
           <button
             className="primary"
             disabled={shop.closed || state === "busy"}
           >
-            Place demo order
+            Place test order
           </button>
           <button
             type="button"
@@ -165,14 +163,13 @@ export function ShopLink({ w }) {
   return (
     <section className="shopLink">
       <a className="primary" href={url} target="_blank" rel="noreferrer">
-        {w.sale ? "Visit demo shop" : "Visit shop and place a demo order"}{" "}
-        <ArrowRight />
+        Visit shop <ArrowRight />
       </a>
-      <small>
-        Share this demo link. A local preview only works on this computer.
-      </small>
+      {["localhost", "127.0.0.1"].includes(location.hostname) && (
+        <small>This link works on this computer only.</small>
+      )}
       <input
-        aria-label="Demo shop address"
+        aria-label="Shop address"
         readOnly
         value={url}
         onFocus={(e) => e.target.select()}
@@ -188,13 +185,13 @@ function label(w, k) {
       a.collection?.products.length === 1
         ? "1 design"
         : a.collection?.products.length + " designs",
-    site: w.sale ? "Full" : w.live ? "Open · demo" : "Preview",
+    site: w.sale ? "Full" : w.live ? "Open" : "Preview",
     domain: a.domain?.name,
     social: a.social?.name,
     ads: a.ads?.state,
-    payments: "Test mode",
+    payments: "Checkout",
     pack: a.pack?.state,
-    creative: a.social?.published ? "Published · simulation" : "Draft",
+    creative: a.social?.published ? "Published" : "Draft",
   }[k];
 }
 export function Tiles({ w, visit }) {
@@ -226,7 +223,6 @@ export function Tiles({ w, visit }) {
           <span>
             {names[k]}
             <small>{label(w, k)}</small>
-            {simulated.includes(k) && <small>Simulation</small>}
           </span>
         </button>
       );
@@ -241,14 +237,12 @@ function Campaign({ w, postOnly = false }) {
         <b>{a.social?.name || a.brand.name}</b>
         <img src={photoURL(w, a.collection.products[0].photo)} alt="" />
         <p>{c.post}</p>
-        <small>
-          {a.social?.published ? "Posted · simulation" : "Instagram draft"}
-        </small>
+        <small>{a.social?.published ? "Posted" : "Instagram draft"}</small>
       </div>
       {!postOnly && (
         <>
           <div className="creative">
-            <small>Sponsored · {a.ads?.state || "Draft"} · Simulation</small>
+            <small>Sponsored · {a.ads?.state || "Draft"}</small>
             <img src={photoURL(w, a.collection.products.at(-1).photo)} alt="" />
             <h3>{c.headline}</h3>
             <p>{c.ad}</p>
@@ -269,11 +263,6 @@ export function Asset({ w, k, open }) {
       <span className="kicker">
         {names[k]} · {label(w, k)}
       </span>
-      {simulated.includes(k) && (
-        <p className="notice">
-          Simulation only. No external account, purchase or payment.
-        </p>
-      )}
       {k === "brand" ? (
         <>
           <Identity b={b} />
@@ -285,7 +274,7 @@ export function Asset({ w, k, open }) {
           <p>{b.story}</p>
           {w.live && (
             <small>
-              Color changes in brand chat appear in the shared demo shop.
+              Color changes in brand chat appear in the shared shop.
             </small>
           )}
           {!b.approved && open && (
@@ -338,8 +327,8 @@ export function Asset({ w, k, open }) {
           <h2>{a[k].name}</h2>
           <p>
             {k === "domain"
-              ? "Reserved in this demo. Use the shop link to visit the storefront."
-              : "Checkout accepts a demo order without collecting payment details."}
+              ? "Use the share link in Shop to visit your storefront."
+              : "Checkout records orders without collecting payment details."}
           </p>
         </>
       )}
@@ -361,7 +350,6 @@ export function StudioTask({ w, t, open, visit, act, busy, back }) {
     <article className="detail enter">
       <span className="kicker">
         {t.assignee === "owner" ? "For you" : "Claude"} · {st}
-        {t.kind === "simulate" ? " · Simulation" : ""}
       </span>
       <h1>{t.title}</h1>
       <p>{t.description}</p>
@@ -387,11 +375,13 @@ export function StudioTask({ w, t, open, visit, act, busy, back }) {
       )}
       {launch && !waiting.length && (
         <>
-          <p className="notice">
-            Opening makes the shop, product photos and prices visible to anyone
-            with the demo link. Instagram, ads, payments and packaging orders
-            are simulated. No money is spent and no real campaign is published.
-          </p>
+          {!t.done && (
+            <p className="notice">
+              Anyone with the link can see your photos and prices and place a
+              test order. Accounts, ads, posts and purchases are simulated. No
+              money changes hands.
+            </p>
+          )}
           <h3>Shop preview</h3>
           <Shop shop={storefront(w)} />
           <h3>Launch campaign</h3>
@@ -423,7 +413,7 @@ export function StudioTask({ w, t, open, visit, act, busy, back }) {
           {review
             ? "Approve brand"
             : launch
-              ? "Open demo shop and simulate launch"
+              ? "Launch my shop"
               : t.id === "knit"
                 ? "Sweater finished"
                 : "Mark packed"}

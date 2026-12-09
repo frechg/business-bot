@@ -70,3 +70,24 @@ test("a changed brief blocks approval without disturbing the proposed brand", ()
   assert.equal(w.assets.brand.approved, undefined);
   assert.equal(launchPhase(w), "Reviewing a brief change");
 });
+test("existing launches get current interface copy without rewriting conversations or work", async () => {
+  const { currentLaunchCopy } = await import("../src/launch.js");
+  const original = {
+    journey: true,
+    assets: { pack: { state: "Ordered · simulation", text: "Keep my notes" } },
+    threads: { brand: [{ text: "This is a demo" }] },
+    tasks: [
+      { id: "open", title: "Open the demo checkout", done: true },
+      { id: "prep-0", title: "My own demo", output: "Keep this" },
+    ],
+    events: [{ type: "open", message: "Your demo shop is open." }],
+  };
+  const view = currentLaunchCopy(original);
+  assert.equal(view.tasks[0].title, "Open checkout");
+  assert.doesNotMatch(view.events[0].message, /demo/);
+  assert.equal(view.assets.pack.state, "Ordered");
+  assert.equal(view.assets.pack.text, "Keep my notes");
+  assert.deepEqual(view.tasks[1], original.tasks[1]);
+  assert.deepEqual(view.threads, original.threads);
+  assert.equal(original.tasks[0].title, "Open the demo checkout");
+});

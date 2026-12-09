@@ -192,14 +192,6 @@ function Brief({ b, changed, w }) {
               </p>
             </section>
           )}
-          <section>
-            <b>Demo boundaries</b>
-            <p>
-              One commission. You approve the brand and shop. Accounts, posts,
-              ads, purchases and payment are simulated. Later edits do not
-              change a live shop.
-            </p>
-          </section>
         </>
       )}
     </article>
@@ -227,7 +219,6 @@ function TaskRow({ t, tasks, open, i = 0 }) {
       <span>
         <b>{t.title}</b>
         <small>
-          {t.kind === "simulate" ? "Simulation · " : ""}
           {wait.length
             ? (t.assignee === "claude" ? "Claude" : "You") +
               " · Waiting for “" +
@@ -375,12 +366,6 @@ function Dashboard({ w, orders, visit, open, act, busy }) {
       {w.journey && w.live && !w.sale && <ShopLink w={w} />}
       <HomeCard who="owner" {...{ w, visit, open }} />
       <HomeCard who="claude" {...{ w, visit, open }} />
-      {w.journey && (
-        <p className="launchNote">
-          {w.sample ? "Example launch. " : ""}Accounts, purchases, social posts,
-          ads and payments are simulated. Only the demo shop accepts an order.
-        </p>
-      )}
     </section>
   );
 }
@@ -426,7 +411,7 @@ function Records({ w, orders, page, chat, sample }) {
         <>
           {w.sale && (
             <>
-              <p>Demo order · ${w.sale.price} · No payment taken</p>
+              <p>${w.sale.price} · No payment collected</p>
               {w.tasks.find((t) => t.id === "reply")?.output && (
                 <>
                   <h3>Confirmation draft · Unsent</h3>
@@ -472,14 +457,13 @@ function WorkList({ w, who, open }) {
           </div>
         </section>
       ))}
-      <footer>
-        {w.journey
-          ? "External operations are simulated. Only the demo checkout is interactive."
-          : w.sample
+      {!w.journey && (
+        <footer>
+          {w.sample
             ? "Example tasks and sample drafts."
-            : "Claude starts drafts as prerequisites are completed."}{" "}
-        {!w.journey && "Nothing is published, sent or purchased."}
-      </footer>
+            : "Claude starts drafts as prerequisites are completed."}
+        </footer>
+      )}
     </section>
   );
 }
@@ -701,7 +685,7 @@ function Composer({
           />
           <small>
             {savePhoto
-              ? "Saved with your brief for use in the demo shop"
+              ? "Saved with your brief for the shop"
               : "Sent with this message only"}
           </small>
           <Close on={() => pic("")} />
@@ -1106,7 +1090,11 @@ export function Workspace({ s, send, update, refresh }) {
                 ? "Sample mode uses fixed briefs and example tasks."
                 : "Claude creates a plan and starts drafting wherever it can."}
             </p>
-            <p>No external messages, purchases or payments.</p>
+            <p>
+              The shop link and order flow work here. Domain registration,
+              accounts, posts, ads, purchases and payments are simulated. No
+              messages are sent.
+            </p>
             {w?.journey && (
               <details className="experiment">
                 <summary>{launchPhase(w)} · Activity</summary>
@@ -1205,8 +1193,7 @@ export function Workspace({ s, send, update, refresh }) {
                 <h3>Previous plans</h3>
                 {w?.live && (
                   <small>
-                    Switching pauses this demo shop link until you restore its
-                    plan.
+                    Switching pauses this shop link until you restore its plan.
                   </small>
                 )}
                 {s.savedPlans.map((plan, index) => (
@@ -1232,7 +1219,7 @@ export function Workspace({ s, send, update, refresh }) {
                 onClick={async () => {
                   if (
                     confirm(
-                      "Start fresh? This browser will leave the current business and its chats. Existing demo shop links stay active.",
+                      "Start fresh? This browser will leave the current business and its chats. Existing shop links stay active.",
                     ) &&
                     (await act("reset"))
                   ) {
@@ -1359,8 +1346,8 @@ export function Workspace({ s, send, update, refresh }) {
                       {brief
                         ? w.journey && !started
                           ? sample
-                            ? "Try a one-commission studio with the example sweaters. I’ll prepare a brand and shop for you to review. All external operations are simulated."
-                            : "I’d start with a small, made-to-order collection. I can handle pricing, the brand, the shop and finding your first customer. You’ll review the brand and launch.\n\nWhich sweater would you love to make again? Share a photo if you have one, or start with the example knits. I’ll add what we decide to your brief. Accounts, spending and promotion are simulated here."
+                            ? "Try a one-commission studio with the example sweaters. I’ll prepare a brand and shop for you to review."
+                            : "I’d start with a small, made-to-order collection. I can handle pricing, the brand, the shop and finding your first customer. You’ll review the brand and launch.\n\nWhich sweater would you love to make again? Share a photo if you have one, or start with the example knits. I’ll add what we decide to your brief."
                           : sample
                             ? "Open the brief to review it before getting started."
                             : started

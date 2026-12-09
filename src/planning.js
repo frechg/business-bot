@@ -545,7 +545,7 @@ export async function workspace({
     if (w.journey && w.live && a === "replan")
       return fail(
         409,
-        "This shop is open. Start a fresh demo to keep its link active.",
+        "This shop is open. Start fresh to keep its link active.",
       );
     const saved = (s.savedPlans ??= []);
     if (a === "restorePlan") {
@@ -766,7 +766,7 @@ For exploratory questions, hypothetical scenarios or ambiguous requests, leave c
               story: checked.story,
             };
             reply =
-              "I updated the palette. The brand and demo shop use these colors. Campaign copy and packaging are unchanged.";
+              "I updated the palette. The brand and shop use these colors. Campaign copy and packaging are unchanged.";
           } else reply = "Those colors are already in the current palette.";
         } else brand = validateBrand(result.brand);
       }

@@ -61,7 +61,7 @@ function taskHint(task, tasks, paused, unlocks) {
     return "Review the name, logo and colors";
   if (task.id === "approve" && task.kind === "owner")
     return "Preview the shop and campaign";
-  if (task.kind === "simulate") return "Simulated operation";
+  if (task.kind === "simulate") return task.description;
   if (task.kind === "owner") return "View the commission";
   const state = status(task, tasks);
   if (state === "Retry") return "Open to retry";
@@ -145,7 +145,7 @@ export function latest(w, orders) {
         w.sale.customer +
         " ordered " +
         w.sale.item +
-        ". I closed the commission slot and paused the simulated campaign.",
+        ". I closed the commission slot and paused the campaign.",
       page: "orders",
       label: "Your first order",
     };

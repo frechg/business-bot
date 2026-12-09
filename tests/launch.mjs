@@ -145,8 +145,8 @@ try {
       (await read()).assets.brand.accent.toLowerCase(),
     );
   await shot("review");
-  await click("Open demo shop and simulate launch");
-  const url = await p.getByLabel("Demo shop address").inputValue();
+  await click("Launch my shop");
+  const url = await p.getByLabel("Shop address").inputValue();
   await shot("live");
   const buyer = await browser.newPage({
     viewport: { width: 390, height: 844 },
@@ -164,7 +164,7 @@ try {
     .first()
     .click();
   await buyer.getByLabel("First name or nickname").fill("Emma");
-  await buyer.getByRole("button", { name: "Place demo order" }).click();
+  await buyer.getByRole("button", { name: "Place test order" }).click();
   await buyer.getByText("Your order is in!").waitFor();
   await p.locator(".mine .homeCard").filter({ hasText: "Knit Emma" }).waitFor();
   await p.reload();

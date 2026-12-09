@@ -26,7 +26,7 @@ const steps = [
     "domain",
     "Register the shop domain",
     ["identity"],
-    "Reserve a matching demo address.",
+    "Choose a matching address for the shop.",
     "simulate",
   ],
   [
@@ -40,14 +40,14 @@ const steps = [
     "ads",
     "Set up the ads account",
     ["identity"],
-    "Prepare the advertising account. No spend.",
+    "Prepare the advertising account.",
     "simulate",
   ],
   [
     "payments",
     "Set up payments",
     ["identity"],
-    "Prepare checkout in test mode.",
+    "Prepare checkout for the first order.",
     "simulate",
   ],
   [
@@ -66,37 +66,90 @@ const steps = [
     "approve",
     "Review your shop and launch",
     ["site", "creative", "pack", "domain", "payments", "social", "ads"],
-    "Check the shop, campaign and packaging before opening the demo.",
+    "Check the shop, campaign and packaging before opening the shop.",
     "owner",
   ],
   [
     "supplies",
     "Order packaging",
     ["approve"],
-    "Place the approved example supply order.",
+    "Order supplies for the first parcel.",
     "simulate",
   ],
   [
     "publish",
     "Publish the launch post",
     ["approve"],
-    "Share the approved post on the simulated profile.",
+    "Share the approved post on Instagram.",
     "simulate",
   ],
   [
     "campaign",
     "Launch the campaign",
     ["publish"],
-    "Start the demo campaign with no real spend.",
+    "Start the campaign for the first commission.",
     "simulate",
   ],
   [
     "open",
-    "Open the demo checkout",
+    "Open checkout",
     ["campaign", "supplies"],
-    "Accept one demo order through the shop link.",
+    "Accept one order through the shop link.",
   ],
 ];
+const updates = {
+  domain: "Your shop address is ready.",
+  social: "Your Instagram profile is ready.",
+  ads: "Your ads account is ready.",
+  payments: "Checkout is ready.",
+  supplies: "Packaging ordered for the first parcel.",
+  publish: "The launch post is up on Instagram.",
+  campaign: "The campaign is running.",
+  open: "Your shop is open for its first commission.",
+  approve: "Launch approved. I’m opening the shop and starting the campaign.",
+  "pack-order": "Your first order is packed.",
+  reply: "Your confirmation draft is ready to review.",
+};
+// Existing launches store interface copy alongside the work. Refresh only
+// built-in labels for display, preserving generated writing and chat history.
+export function currentLaunchCopy(w) {
+  if (!w?.journey || !w.tasks) return w;
+  const assets = { ...w.assets };
+  if (assets.pack?.state === "Ordered · simulation")
+    assets.pack = { ...assets.pack, state: "Ordered" };
+  if (assets.payments?.name === "Demo checkout")
+    assets.payments = { name: "Checkout", state: "Ready" };
+  return {
+    ...w,
+    assets,
+    tasks: w.tasks.map((t) => {
+      const step = steps.find(([id]) => id === t.id);
+      const message = t.done && Object.hasOwn(updates, t.id) && updates[t.id];
+      return {
+        ...t,
+        ...(step && {
+          title: step[1],
+          description: step[3],
+          completion: step[3],
+        }),
+        ...(message && { result: message, update: message }),
+      };
+    }),
+    events: w.events.map((e) => ({
+      ...e,
+      message: Object.hasOwn(updates, e.type)
+        ? updates[e.type]
+        : e.type === "order_received" && w.sale
+          ? orderUpdate(w.sale)
+          : e.message,
+    })),
+  };
+}
+const orderUpdate = (sale) =>
+  sale.customer +
+  " ordered " +
+  sale.item +
+  ". Checkout closed and the campaign paused.";
 export function job(id, title, dependsOn, description, kind = "create") {
   return {
     id,
@@ -337,19 +390,19 @@ export function applyWork(w, t, value) {
       break;
     case "domain":
       a.domain = { name: slug + ".example" };
-      message = "I reserved " + a.domain.name + " in the simulation.";
+      message = updates["domain"];
       break;
     case "social":
       a.social = { name: "@" + slug, bio: a.brand.tagline };
-      message = "The demo Instagram profile is ready.";
+      message = updates["social"];
       break;
     case "ads":
       a.ads = { name: a.brand.name + " · Meta Ads", state: "Ready" };
-      message = "The simulated ads account is ready.";
+      message = updates["ads"];
       break;
     case "payments":
-      a.payments = { name: "Demo checkout", state: "Test mode" };
-      message = "Test checkout is configured. No payments will be taken.";
+      a.payments = { name: "Checkout", state: "Ready" };
+      message = updates["payments"];
       break;
     case "site":
       a.site = value;
@@ -360,27 +413,24 @@ export function applyWork(w, t, value) {
       message = "The launch post and ad are ready to review.";
       break;
     case "supplies":
-      a.pack.state = "Ordered · simulation";
-      message = "Packaging ordered in the simulation.";
+      a.pack.state = "Ordered";
+      message = updates["supplies"];
       break;
     case "publish":
       a.social.published = true;
-      message = "The launch post is live on your simulated profile.";
+      message = updates["publish"];
       break;
     case "campaign":
       a.ads.state = "Running";
-      message = "The simulated campaign is running.";
+      message = updates["campaign"];
       break;
     case "open":
       w.live = true;
-      message = "Your demo shop is open. Visit it to place the first order.";
+      message = updates["open"];
       break;
     default:
       t.output = value.text;
-      message =
-        t.id === "reply"
-          ? "A customer confirmation is ready to review. Nothing was sent."
-          : "Finished · " + t.title;
+      message = t.id === "reply" ? updates["reply"] : "Finished · " + t.title;
   }
   complete(w, t, message);
 }
@@ -390,11 +440,7 @@ export function approve(w, t) {
     w.assets.brand.approved = true;
     complete(w, t, "Brand approved. I’m setting up your shop and accounts.");
   } else if (t.id === "approve") {
-    complete(
-      w,
-      t,
-      "Launch approved. I’m opening the demo shop and starting the simulated campaign.",
-    );
+    complete(w, t, updates["approve"]);
   } else if (t.id === "knit") {
     complete(w, t, "Your first sweater is ready to pack.");
     w.tasks.push(
@@ -406,8 +452,7 @@ export function approve(w, t) {
         "owner",
       ),
     );
-  } else if (t.id === "pack-order")
-    complete(w, t, "Your first demo order is packed.");
+  } else if (t.id === "pack-order") complete(w, t, updates["pack-order"]);
   else return false;
   return true;
 }
@@ -453,11 +498,7 @@ export function receive(w, data) {
   w.events.push({
     type: "order_received",
     at: sale.at,
-    message:
-      customer +
-      " ordered " +
-      sale.item +
-      ". Checkout closed and the demo campaign paused.",
+    message: orderUpdate(sale),
   });
   w.tasks.push(
     job(
