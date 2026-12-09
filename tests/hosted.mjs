@@ -1,9 +1,8 @@
-// Exercise a deployed copy in clean browser contexts. Never log invitation URLs.
+// Open the exact public URL in two independent browser contexts.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 const base = new URL(process.env.TEST_URL).origin;
-const invite = process.env.DEMO_INVITE;
-assert.ok(invite && base.startsWith("https://"));
+assert.ok(base.startsWith("https://") || base.startsWith("http://127.0.0.1:"));
 const browser = await chromium.launch();
 const page = () =>
   browser.newPage({
@@ -15,19 +14,8 @@ try {
   const first = await page(),
     second = await page();
   assert.equal((await first.request.get(base + "/healthz")).status(), 200);
-  assert.equal((await first.request.get(base + "/api/run")).status(), 403);
-  assert.equal(
-    (
-      await first.request.post(base + "/api/run", { data: { action: "reset" } })
-    ).status(),
-    403,
-  );
-  await first.goto(base + "/#invite=wrong");
-  await first.getByText(/invitation could not be opened/).waitFor();
   for (const p of [first, second]) {
-    // Navigate from a different document so the server entry script runs.
-    await p.goto("about:blank");
-    await p.goto(base + "/#invite=" + encodeURIComponent(invite));
+    await p.goto(base);
     await p.getByText("A knitwear studio", { exact: true }).waitFor();
     assert.equal(new URL(p.url()).hash, "");
   }
@@ -65,7 +53,7 @@ try {
   assert.equal((await read(first)).id, a.id);
   assert.equal((await read(second)).workspace, undefined);
   console.log(
-    "Verified invitation, blocked anonymous owner access, separate sessions, reload and " +
+    "Verified direct public access, separate sessions, reload and " +
       a.mode +
       " mode.",
   );

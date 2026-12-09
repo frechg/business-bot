@@ -2,10 +2,8 @@ import http from "node:http";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { api, maxRequestLength } from "./src/api.js";
-import { reviewerAccess, entryScript } from "./src/hosting.js";
 const hosted =
   !!process.env.RENDER_EXTERNAL_HOSTNAME || process.env.HOSTED === "1";
-const access = hosted ? reviewerAccess(process.env.DEMO_INVITE) : null;
 if (hosted && !process.env.DATABASE_PATH)
   throw Error("Set DATABASE_PATH on the persistent disk.");
 const db = new DatabaseSync(process.env.DATABASE_PATH || "demo.sqlite");
@@ -66,40 +64,6 @@ http
         r.writeHead(403);
         return r.end();
       }
-      if (access && p === "/access") {
-        if (q.method !== "POST" || q.headers.origin !== origin) {
-          r.writeHead(403);
-          return r.end();
-        }
-        let value = "";
-        for await (const chunk of q.setEncoding("utf8")) {
-          value += chunk;
-          if (value.length > 128) {
-            r.writeHead(413);
-            return r.end();
-          }
-        }
-        const cookie = access.exchange(value);
-        if (!cookie) {
-          r.writeHead(403);
-          return r.end();
-        }
-        r.writeHead(204, { "Set-Cookie": cookie });
-        return r.end();
-      }
-      if (
-        access &&
-        p.startsWith("/api/") &&
-        !/^\/api\/(shop|boutique)\/[a-f0-9-]{36}$/.test(p) &&
-        !access.allowed(q.headers.cookie)
-      ) {
-        r.writeHead(403, { "Content-Type": "application/json" });
-        return r.end(
-          JSON.stringify({
-            error: "Open the full invitation link to start your own demo.",
-          }),
-        );
-      }
       if (p.startsWith("/api/")) {
         let body = "";
         for await (const chunk of q.setEncoding("utf8")) {
@@ -138,7 +102,9 @@ http
       r.setHeader("Content-Type", "text/html; charset=utf-8");
       r.end(
         '<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><title>Your business</title><link rel="stylesheet" href="/app.css"><div id="app"></div>' +
-          (hosted ? entryScript : '<script src="/app.js"></script>') +
+          // Clear obsolete invitation fragments from bookmarked links.
+          '<script>if(location.hash.startsWith("#invite="))history.replaceState(null,"",location.pathname+location.search)</script>' +
+          '<script src="/app.js"></script>' +
           "</html>",
       );
     } catch (e) {

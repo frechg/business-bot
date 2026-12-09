@@ -19,5 +19,3 @@ services:
         value: "1"
       - key: DATABASE_PATH
         value: /var/data/demo.sqlite
-      - key: DEMO_INVITE
-        generateValue: true
