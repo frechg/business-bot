@@ -11,9 +11,9 @@ export function modelFailure(operation, e) {
       e.status === 429
         ? "Claude is handling too many requests. Wait a minute before retrying."
         : "Claude couldn’t process the request (HTTP " + e.status + ").";
-  } else if (e.code === "truncated" || e.code === "tooLong") {
+  } else if (e.code === "truncated") {
     reason = "too long";
-    message = "Claude’s answer was too long. Ask for a shorter version.";
+    message = "Claude ran out of room twice. Try a narrower request.";
   } else if (
     e instanceof SyntaxError ||
     ["Invalid data", "Invalid collection", "Invalid price"].includes(e.message)

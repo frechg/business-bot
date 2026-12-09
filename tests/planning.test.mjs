@@ -84,7 +84,7 @@ test("live planning requires text titles and distinguishes interrupted responses
         status: 429,
         headers: { "retry-after": "60" },
       });
-    if (requests.length === 2)
+    if (requests.length <= 3)
       return Response.json({ stop_reason: "max_tokens" });
     const tasks = [task("photo", [], "owner"), task("copy", ["photo"])];
     return Response.json({
@@ -442,4 +442,133 @@ test("packaging accepts a detailed supply list and requests structured text", as
     },
   );
   assert.equal(result.text, text.trim());
+});
+
+const longText =
+  "A detailed note about this piece. ".repeat(420) + "Final decision.";
+
+test("long messages, replies, details and brief edits survive reload intact", async () => {
+  const call = session(() => ({
+    reply: longText,
+    details: longText,
+    edits: [{ field: "limits", value: longText }],
+  }));
+  await call();
+  await call("choose", { idea: "studio", journey: true });
+  await call("chat", { thread: "brief", message: longText });
+  const w = await call();
+  assert.equal(w.brief.limits, longText);
+  assert.equal(w.details, longText);
+  assert.deepEqual(
+    w.threads.brief.slice(-2).map((m) => m.text),
+    [longText, longText],
+  );
+});
+
+test("long plans, drafts and decisions reach dependent tasks in full", async () => {
+  let downstream;
+  const call = session((prompt) => {
+    if (prompt.startsWith("Plan"))
+      return {
+        tasks: [
+          {
+            ...task("first"),
+            title: longText,
+            description: longText,
+            completion: longText,
+          },
+          task("second", ["first"]),
+        ],
+      };
+    if (
+      prompt.includes('"id":"first","title"') &&
+      prompt.includes("Approved final wording")
+    )
+      downstream = prompt;
+    return { draft: longText };
+  });
+  await call();
+  await call("choose", { idea: "studio" });
+  await call("plan");
+  const w = await until(call, (w) => w.tasks?.[0].output);
+  assert.equal(w.tasks[0].output, longText);
+  await call("finish", {
+    id: "first",
+    result: longText + " Approved final wording",
+  });
+  const ready = await until(call, (w) => w.tasks[1].output);
+  assert.equal(ready.tasks[0].result, longText + " Approved final wording");
+  assert.ok(downstream.includes(longText + " Approved final wording"));
+});
+
+test("long launch content survives validation while blank text is still rejected", async () => {
+  const { launchPlan, createWork, validateBrand } =
+    await import("../src/launch.js");
+  const w = { assets: {}, threads: {} };
+  const p = await launchPlan(w, async () => ({
+    strategy: longText,
+    extra: [{ title: longText, description: longText }],
+  }));
+  assert.equal(p.strategy, longText);
+  assert.equal(p.tasks.at(-1).description, longText);
+  const brand = {
+    name: longText,
+    tagline: longText,
+    story: longText,
+    ink: "#123456",
+    paper: "#ffffff",
+    accent: "#442211",
+    style: "serif",
+    mark: "loop",
+  };
+  assert.deepEqual(validateBrand(brand), brand);
+  assert.throws(() => validateBrand({ ...brand, story: "  " }));
+  for (const [id, value] of Object.entries({
+    pack: { text: longText },
+    site: { headline: longText, intro: longText },
+    creative: {
+      post: longText,
+      ad: longText,
+      headline: longText,
+      audience: longText,
+    },
+    collection: {
+      reason: longText,
+      products: [
+        { name: longText, copy: longText, price: 300, photo: "cream" },
+      ],
+    },
+  }))
+    assert.deepEqual(await createWork(w, { id }, async () => value), value);
+});
+
+test("a cut-off answer gets one compact retry and saves only the complete turn", async (t) => {
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    requests.push(JSON.parse(options.body));
+    return requests.length === 1
+      ? Response.json({
+          stop_reason: "max_tokens",
+          content: [{ type: "text", text: '{"reply":"partial' }],
+        })
+      : Response.json({
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({ reply: "Complete", edits: [] }),
+            },
+          ],
+        });
+  });
+  const call = session(null, { ANTHROPIC_API_KEY: "test" });
+  await call();
+  await call("choose", { idea: "studio", journey: true });
+  const w = await call("chat", { thread: "main", message: "Help" });
+  assert.equal(requests.length, 2);
+  assert.match(requests[1].system, /compact|concise/);
+  assert.deepEqual(requests[1].messages, requests[0].messages);
+  assert.deepEqual(
+    w.threads.main.map((m) => m.text),
+    ["Help", "Complete"],
+  );
 });

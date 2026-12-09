@@ -1,4 +1,9 @@
-import { requiredObject, textField, brandSchema } from "./model-schema.js";
+import {
+  requiredText as clean,
+  requiredObject,
+  textField,
+  brandSchema,
+} from "./model-schema.js";
 // The demo fixes the operations it can perform. Claude chooses the positioning,
 // creative work, pricing and extra preparation. Only the server changes authority.
 const steps = [
@@ -104,12 +109,6 @@ export function job(id, title, dependsOn, description, kind = "create") {
     internal: kind !== "owner",
   };
 }
-const clean = (s, n = 1500) => {
-  if (typeof s === "string" && s.length > n)
-    throw Object.assign(Error("Long draft"), { code: "tooLong" });
-  if (typeof s !== "string" || !s.trim()) throw Error("Invalid data");
-  return s.trim();
-};
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export function operatingContext(w) {
   return {
@@ -138,13 +137,7 @@ export async function launchPlan(w, ask) {
   const tasks = steps.map((args) => job(...args));
   for (const [i, x] of (p.extra || []).entries()) {
     tasks.push(
-      job(
-        "prep-" + i,
-        clean(x.title, 120),
-        [],
-        clean(x.description),
-        "private",
-      ),
+      job("prep-" + i, clean(x.title), [], clean(x.description), "private"),
     );
     if (["site", "creative", "collection", "pack"].includes(x.feeds))
       tasks.find((t) => t.id === x.feeds).dependsOn.push("prep-" + i);
@@ -249,7 +242,7 @@ const pick = (v, options) => (options.includes(v) ? v : options[0]);
 export function validateBrand(x) {
   const color = (v) => (/^#[0-9a-f]{6}$/i.test(v) ? v : clean(null));
   return {
-    name: clean(x.name, 80),
+    name: clean(x.name),
     tagline: clean(x.tagline),
     story: clean(x.story),
     ink: color(x.ink),
@@ -284,13 +277,13 @@ export async function createWork(w, t, ask) {
     if (!Array.isArray(x.products) || !x.products.length)
       throw Error("Invalid collection");
     return {
-      reason: clean(x.reason, 12000),
+      reason: clean(x.reason),
       products: x.products.map((p, i) => {
         const price = Number(p.price);
         if (!Number.isFinite(price) || price <= 0) throw Error("Invalid price");
         const photo = String(p.photo);
         return {
-          name: clean(p.name, 100),
+          name: clean(p.name),
           copy: clean(p.copy),
           price: Math.round(price * 100) / 100,
           photo: w.photos?.[Number(photo)]
@@ -308,7 +301,7 @@ export async function createWork(w, t, ask) {
     return Object.fromEntries(
       ["post", "headline", "ad", "audience"].map((k) => [k, clean(x[k])]),
     );
-  return { text: clean(x.text, 12000) };
+  return { text: clean(x.text) };
 }
 export function complete(w, t, message) {
   Object.assign(t, {
@@ -445,7 +438,7 @@ export function receive(w, data) {
     !Number.isInteger(data.product) ||
     !p ||
     !customer ||
-    customer.length > 32 ||
+    customer.length > 120 ||
     !["XS", "S", "M", "L", "XL"].includes(data.size)
   )
     return false;

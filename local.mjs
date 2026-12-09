@@ -1,7 +1,7 @@
 import http from "node:http";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { api } from "./src/api.js";
+import { api, maxRequestLength } from "./src/api.js";
 import { reviewerAccess, entryScript } from "./src/hosting.js";
 const hosted =
   !!process.env.RENDER_EXTERNAL_HOSTNAME || process.env.HOSTED === "1";
@@ -104,7 +104,7 @@ http
         let body = "";
         for await (const chunk of q.setEncoding("utf8")) {
           body += chunk;
-          if (body.length > 580000) {
+          if (body.length > maxRequestLength) {
             r.writeHead(413);
             return r.end();
           }

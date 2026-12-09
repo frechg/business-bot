@@ -121,7 +121,7 @@ export function CustomerShop({ shop, send, refresh }) {
           </h2>
           <label>
             First name or nickname
-            <input name="name" required maxLength="32" />
+            <input name="name" required maxLength="120" />
           </label>
           <label>
             Size
@@ -458,7 +458,6 @@ export function ChangePreview({ send, version }) {
       <textarea
         aria-label="What changed?"
         placeholder="I’ll be away for two weeks starting tomorrow."
-        maxLength={1500}
         value={change}
         disabled={busy}
         onChange={(e) => {

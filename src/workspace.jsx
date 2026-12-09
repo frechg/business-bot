@@ -603,9 +603,11 @@ async function jpeg(file) {
   canvas.height = Math.max(1, img.height * scale);
   canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
   img.close();
-  const data = canvas.toDataURL("image/jpeg", 0.72).split(",")[1];
-  if (data.length > 550000) throw Error();
-  return data;
+  for (const quality of [0.72, 0.58, 0.42]) {
+    const data = canvas.toDataURL("image/jpeg", quality).split(",")[1];
+    if (data && data.length <= 550000) return data;
+  }
+  throw Error("Image too large");
 }
 function Thinking() {
   return (
@@ -741,7 +743,6 @@ function Composer({
                 ? "Reply to Claude…"
                 : "Ask about " + scope
           }
-          maxLength={2000}
           value={text}
           onChange={(e) => set(e.target.value)}
           onKeyDown={(e) => {

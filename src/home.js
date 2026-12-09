@@ -172,7 +172,8 @@ export function latest(w, orders) {
       label: "Studio update",
     };
   const summary =
-    t.update || (t.automatic && t.result?.length <= 170 ? t.result : null);
+    (t.update?.length <= 180 && t.update) ||
+    (t.automatic && t.result?.length <= 170 ? t.result : null);
   const text =
     summary ||
     (t.error

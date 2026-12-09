@@ -40,7 +40,9 @@ try {
   await first.getByRole("button", { name: "Get started" }).waitFor();
   if (a.mode === "API") {
     const composer = first.getByLabel("Message Claude");
-    await composer.fill("Keep this draft");
+    const draft =
+      "Detailed instructions. ".repeat(160) + "Keep this final sentence.";
+    await composer.fill(draft);
     let writes = 0;
     const interrupt = async (route) => {
       if (route.request().method() !== "POST") return route.continue();
@@ -54,7 +56,7 @@ try {
     await first.route("**/api/run", interrupt);
     await first.getByRole("button", { name: "Send message" }).click();
     await first.getByText(/HTTP 502/).waitFor();
-    assert.equal(await composer.inputValue(), "Keep this draft");
+    assert.equal(await composer.inputValue(), draft);
     assert.equal(writes, 1);
     await first.unroute("**/api/run", interrupt);
   }

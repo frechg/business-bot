@@ -1,3 +1,9 @@
+// Brevity belongs in prompts and previews. Keep valid model text intact.
+export function requiredText(value) {
+  if (typeof value !== "string" || !value.trim()) throw Error("Invalid data");
+  return value.trim();
+}
+
 export const requiredObject = (properties) => ({
   type: "object",
   properties,
