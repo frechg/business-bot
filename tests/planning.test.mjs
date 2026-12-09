@@ -313,6 +313,23 @@ test("orders require an explicit confirmation and repeated confirmation is idemp
 test("the knitwear brief retains photos and details, gates approval, and isolates change previews", async () => {
   const call = session((prompt) => {
     if (Array.isArray(prompt)) prompt = prompt.at(-1).text;
+    if (prompt.startsWith("Respond briefly")) {
+      if (!prompt.includes('"message":"yes"'))
+        return { reply: "Try forest green?", revise: false };
+      assert.match(prompt, /Try forest green/);
+      return {
+        reply: "Updated",
+        revise: true,
+        brand: {
+          name: "Ignore this rename",
+          approved: false,
+          ink: "#111111",
+          paper: "#ffffff",
+          accent: "#276445",
+          story: "Forest green",
+        },
+      };
+    }
     if (prompt.startsWith("Explore"))
       return {
         impact: "Delay",
@@ -336,6 +353,15 @@ test("the knitwear brief retains photos and details, gates approval, and isolate
       return {
         reason: "Time",
         products: [{ name: "Crew", price: 255, copy: "Soft", photo: "0" }],
+      };
+    if (prompt.startsWith("Write the public"))
+      return { headline: "Fern", intro: "Knitwear" };
+    if (prompt.startsWith("Write distinct"))
+      return {
+        post: "Fern",
+        headline: "Knitwear",
+        ad: "Open",
+        audience: "Local",
       };
     if (prompt.startsWith("Return")) return { text: "One parcel" };
     return {
@@ -368,6 +394,28 @@ test("the knitwear brief retains photos and details, gates approval, and isolate
   await call("finish", { id: "identity", approve: true }, 400);
   await call("keepPlan");
   assert.equal((await call()).details, brief.details);
+  await call("finish", { id: "identity", approve: true });
+  await until(call, (w) => w.assets.site && w.assets.creative);
+  const thread = "task:brand";
+  const discussion = await call("chat", {
+    thread,
+    message: "What color would you suggest?",
+  });
+  assert.equal(discussion.assets.brand.accent, "#008800");
+  const changed = await call("chat", { thread, message: "yes" });
+  assert.deepEqual(changed.assets.brand, {
+    ...discussion.assets.brand,
+    accent: "#276445",
+    story: "Forest green",
+  });
+  assert.equal(changed.assets.brand.approved, true);
+  assert.deepEqual(changed.threads[thread].at(-1).palette, [
+    "#111111",
+    "#ffffff",
+    "#276445",
+  ]);
+  assert.equal(changed.tasks.length, discussion.tasks.length);
+  assert.equal(changed.live, discussion.live);
 });
 test("a failed sizing task uses task chat on retry and keeps a detailed guide", async () => {
   let attempts = 0,

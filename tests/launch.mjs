@@ -88,8 +88,62 @@ try {
   await click("Business");
   await shot("assets");
   assert.equal(await p.locator(".assetTile").count(), 9);
+  if (live) {
+    const before = await read();
+    const accent =
+      before.assets.brand.accent.toLowerCase() === "#276445"
+        ? "#275533"
+        : "#276445";
+    await p.locator(".assetTile").filter({ hasText: "Brand" }).click();
+    await click("Ask Claude about this task");
+    await p
+      .getByLabel("Message Claude")
+      .fill(
+        "Please change just the approved accent to forest green " +
+          accent +
+          " now.",
+      );
+    // Lose the response after a real save. The client should recover the
+    // saved turn, show the swatches and leave the composer empty.
+    let writes = 0;
+    const drop = async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      writes++;
+      const saved = await route.fetch({ timeout: 120000 });
+      if (!saved.ok()) return route.fulfill({ response: saved });
+      await route.fulfill({
+        status: 502,
+        contentType: "text/html",
+        body: "<!DOCTYPE html>",
+      });
+    };
+    await p.route("**/api/run", drop);
+    await click("Send message");
+    await p.locator(".bubble .swatches").waitFor();
+    await p.unroute("**/api/run", drop);
+    assert.equal(writes, 1);
+    assert.equal(await p.getByLabel("Message Claude").inputValue(), "");
+    const after = await read();
+    assert.equal(after.assets.brand.accent.toLowerCase(), accent);
+    assert.equal(after.assets.brand.approved, true);
+    assert.equal(after.assets.brand.name, before.assets.brand.name);
+    assert.deepEqual(after.tasks, before.tasks);
+    assert.equal(await p.getByRole("alert").count(), 0);
+    await click("Close");
+    await click("Back");
+    console.log(
+      "Verified approved palette change and recovered a deliberately dropped response.",
+    );
+  }
   await click("Work");
   await p.locator(".mine .homeCard").click();
+  if (live)
+    assert.equal(
+      (
+        await p.locator(".boutique .identity path").getAttribute("stroke")
+      ).toLowerCase(),
+      (await read()).assets.brand.accent.toLowerCase(),
+    );
   await shot("review");
   await click("Open demo shop and simulate launch");
   const url = await p.getByLabel("Demo shop address").inputValue();
@@ -98,6 +152,13 @@ try {
     viewport: { width: 390, height: 844 },
   });
   await buyer.goto(url);
+  if (live)
+    assert.equal(
+      (
+        await buyer.locator(".boutique .identity path").getAttribute("stroke")
+      ).toLowerCase(),
+      (await read()).assets.brand.accent.toLowerCase(),
+    );
   await buyer
     .getByRole("button", { name: /^Order / })
     .first()

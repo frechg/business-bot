@@ -555,7 +555,9 @@ function Detail({ t, tasks, open, act, busy, sample }) {
         </p>
       )}
       {st === "Retry" && (
-        <p className="notice">{t.error || "Draft interrupted. You can try again."}</p>
+        <p className="notice">
+          {t.error || "Draft interrupted. You can try again."}
+        </p>
       )}
       {["Ready", "Retry"].includes(st) && t.assignee === "claude" && (
         <button
@@ -896,8 +898,12 @@ export function Workspace({ s, send, update, refresh }) {
                   data.id === "identity" ? w.assets.brand : w.assets,
                 ))) ||
           (action === "chat" &&
-            (JSON.stringify(current.workspace?.brief) !==
-              JSON.stringify(w.brief) ||
+            ((["task:identity", "task:brand"].includes(data.thread) &&
+              (current.workspace?.shopKey !== w.shopKey ||
+                JSON.stringify(current.workspace?.assets?.brand) !==
+                  JSON.stringify(w.assets?.brand))) ||
+              JSON.stringify(current.workspace?.brief) !==
+                JSON.stringify(w.brief) ||
               JSON.stringify(current.workspace?.threads[data.thread]) !==
                 JSON.stringify(w.threads[data.thread]))) ||
           JSON.stringify(target(current)) !== JSON.stringify(target(s))
@@ -1377,6 +1383,17 @@ export function Workspace({ s, send, update, refresh }) {
                         m.image && <small>Photo shared for this turn</small>
                       )}
                       {m.text}
+                      {m.palette && (
+                        <div
+                          className="swatches"
+                          role="img"
+                          aria-label={"Brand colors " + m.palette.join(", ")}
+                        >
+                          {m.palette.map((color, i) => (
+                            <i key={i} style={{ background: color }} />
+                          ))}
+                        </div>
+                      )}
                       {m.order && (
                         <div className="orderProposal">
                           <b>{m.order.customer}</b>
