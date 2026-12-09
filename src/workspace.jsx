@@ -1099,10 +1099,7 @@ export function Workspace({ s, send, update, refresh }) {
                 ? "Sample mode uses fixed briefs and example tasks."
                 : "Claude creates a plan and starts drafting wherever it can."}
             </p>
-            <p>
-              No external messages, purchases or payments. The original Marlow
-              shop runs separately.
-            </p>
+            <p>No external messages, purchases or payments.</p>
             {w?.journey && (
               <details className="experiment">
                 <summary>{launchPhase(w)} · Activity</summary>
@@ -1222,9 +1219,6 @@ export function Workspace({ s, send, update, refresh }) {
                 ))}
               </>
             )}
-            <a className="secondary" href="/studio">
-              Open Marlow demo
-            </a>
             {w && (
               <button
                 className="secondary"

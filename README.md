@@ -42,7 +42,7 @@ To record an order or lesson booking, tell Claude in live chat who ordered what 
 
 ## Original Marlow checkout at /studio
 
-The existing two-person shop is accessible from the menu. It uses its own fixed brief and workflow within the same demo record. Generated planning tasks are not wired to the shop yet.
+Open `/studio` directly to revisit this earlier demo. It is hidden from the reviewer menu. It uses its own fixed brief and workflow within the same demo record. Generated planning tasks are not wired to the shop yet.
 
 ### Demo and sketch frames
 

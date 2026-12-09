@@ -55,7 +55,7 @@ The first objective makes the owner's ambition actionable. For a maker it might 
 
 Start with two editable suggested briefs and a deferred discovery option. Selecting an idea opens a conversation sheet. The brief slides into view inside it, with the same composer. Get started approves the brief, closes the sheet and opens Work. The two persistent tabs are Work (what is happening and where the owner can help) and Business (the brief and accumulated outputs). Chat slides over the current view and hides the tabs. Its scope follows the business, task or brief.
 
-Keep the brief card pinned above Get started while chatting. Clear decisions in brief chat should update the relevant fields and preserve unrelated constraints. Show which fields actually changed. Center the business title from the brief above both tabs. The top-left menu contains demo controls, including the separate Marlow checkout. Only the selected tab icon has a pill. Work reveals the first objective with the tasks when planning finishes. Business shows just the asset grid.
+Keep the brief card pinned above Get started while chatting. Clear decisions in brief chat should update the relevant fields and preserve unrelated constraints. Show which fields actually changed. Center the business title from the brief above both tabs. The top-left menu contains demo controls. Keep the earlier Marlow checkout out of the reviewer experience so the focus stays on the current launch journey. Retain direct access at `/studio` for comparison. Only the selected tab icon has a pill. Work reveals the first objective with the tasks when planning finishes. Business shows just the asset grid.
 
 Use the star logo on its own. The prototype has no product name for now.
 

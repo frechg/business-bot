@@ -147,7 +147,9 @@ try {
   await p.reload();
   await p.getByText("Get my first sweater order", { exact: true }).waitFor();
   await click("Open menu");
-  await p.locator('dialog a[href="/studio"]').waitFor();
+  await p.getByText("Demo settings", { exact: true }).waitFor();
+  assert.equal(await p.locator('dialog a[href="/studio"]').count(), 0);
+  assert.doesNotMatch(await p.locator("dialog").innerText(), /Marlow/i);
   p.once("dialog", (d) => d.accept());
   await click("Start a fresh demo");
   await p.getByText("Knitting lessons", { exact: true }).click();
