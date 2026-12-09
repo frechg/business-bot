@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: knitwear-studio-demo
+    runtime: node
+    plan: starter
+    numInstances: 1
+    autoDeployTrigger: "off"
+    buildCommand: npm ci && npm run build
+    startCommand: node local.mjs
+    healthCheckPath: /healthz
+    disk:
+      name: demo-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: ">=22.16.0 <23"
+      - key: HOSTED
+        value: "1"
+      - key: DATABASE_PATH
+        value: /var/data/demo.sqlite
+      - key: DEMO_INVITE
+        generateValue: true

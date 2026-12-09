@@ -28,7 +28,11 @@ const shot = async (name) => {
     await p.screenshot({ path: process.env.SHOTS + "/" + name + ".png" });
 };
 try {
-  await p.goto(base);
+  await p.goto(
+    process.env.DEMO_INVITE
+      ? base + "/#invite=" + encodeURIComponent(process.env.DEMO_INVITE)
+      : base,
+  );
   await p.getByText("A knitwear studio", { exact: true }).click();
   if (live) {
     await p

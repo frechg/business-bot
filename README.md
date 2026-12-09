@@ -19,7 +19,7 @@ Choose **A knitwear studio** in a fresh browser. From an older plan, use **Menu 
 
 Live mode uses Claude for decisions, optional supporting tasks, copy, pricing and identity choices. The launch sequence has explicit milestones. A reusable shop layout, three drawn logo motifs and two type styles keep the demo reliable. Without an API key the launch uses example content. The fixed example option also allows a predictable plan with live chat available when configured.
 
-Use demo data. Photos sent to the initial knitwear brief are stored locally. Selected photos, product details and branding become visible to anyone with the approved shop link. Live calls send relevant business information and chat input to Claude. Reset changes the owner session and leaves old runs in SQLite. This local prototype needs access controls, data deletion and API abuse protection before public hosting.
+Use demo data. Photos sent to the initial knitwear brief are stored in the server database. Selected photos, product details and branding become visible to anyone with the approved shop link. Live calls send relevant business information and chat input to Claude. Reset changes the owner session and leaves old runs in SQLite. Keep the hosted demo invitation private. Use fictional customers and photos you have permission to share.
 
 See [How the launch works](ARCHITECTURE.md) for state transitions and boundaries. Run `npm run build` and `npm test`. With a server running, set TEST_URL to its origin and run `node tests/launch.mjs` for the sample walkthrough or `LIVE=1 node tests/launch.mjs` for the paid model walkthrough. Use a keyless server for the sample tests.
 
@@ -65,4 +65,15 @@ For a future-state sketch, show the owner taking next week off. Preserve existin
 
 Run `npm test` and `npm run build`. With Playwright Chromium installed, run `ANTHROPIC_API_KEY="" PORT=4319 npm run dev` and then `node tests/workspace.mjs` for the mobile sample flow. Use `TEST_URL=http://127.0.0.1:4319 npm run e2e` for sample checkout. For a live task conversation and delegation experiment run `TEST_URL=http://localhost:4318 node tests/delegation-live.mjs` against the API-enabled preview. It uses credits and assumes the generated knitwear plan includes a ready owner task. For a live brief and planning check, point `TEST_URL` at an API-enabled server and run `node tests/planner-live.mjs`.
 
-With the original demo server on 4317, node tests/live.mjs exercises separate buyer and owner requests, publication, duplicate rejection and a rush reply. It uses credits in API mode. npm run e2e requires Playwright Chromium. The server binds locally. Before public hosting add access controls, generation budgets, persistent storage and link revocation. A production worker needs durable jobs, retries, reconciliation and explicit escalation on ambiguous commitments.
+With the original demo server on 4317, node tests/live.mjs exercises separate buyer and owner requests, publication, duplicate rejection and a rush reply. It uses credits in API mode. npm run e2e requires Playwright Chromium. The default server binds locally. For reviewer hosting see below. Before broad public access add per-user authentication, usage budgets and data deletion. A production worker needs durable jobs, retries, reconciliation and explicit escalation on ambiguous commitments.
+
+
+## Reviewer hosting
+
+Run one Render web service with a persistent disk. See [render.yaml](render.yaml) for the equivalent configuration when creating a new service. Do not create a second service for an existing deployment. Deploys are manual so the reviewed version stays stable.
+
+- Store the Claude key in the service environment as `ANTHROPIC_API_KEY`. Without it the app uses examples. Never put secrets or reviewer links in Git.
+- Render supplies the hostname and HTTPS. Hosted mode requires `DATABASE_PATH` on the mounted disk and a random `DEMO_INVITE`. The health endpoint is `/healthz`.
+- Share the service origin followed by `/#invite=` and the URL-encoded invite value. The app exchanges the fragment for a secure browser cookie and removes it from the address bar. Copy the original invitation when sharing. Each fresh browser gets an independent owner session. Buyer links work separately without reviewer access.
+- Anyone with the invitation can use live Claude at your expense. Rotate the invite and redeploy to revoke reviewer access. Existing buyer links remain active independently. Remove the service and disk when the review ends if the records are no longer needed. Keep a backup first if needed.
+- For verification, set `TEST_URL` to the HTTPS origin and pass `DEMO_INVITE` through the environment. Run `node tests/hosted.mjs` and `LIVE=1 node tests/launch.mjs`. The latter uses Claude credits and places a fictional order in a fresh session.
