@@ -1,3 +1,4 @@
+import { requiredObject, textField, brandSchema } from "./model-schema.js";
 import { modelFailure } from "./model-errors.js";
 import {
   launchPlan,
@@ -196,13 +197,6 @@ const questions = {
   book: "Have you agreed on a first lesson with a student? What did you settle on?",
 };
 const delegation = `Run the operations the owner delegated. Make reversible decisions yourself and give a short reason. Pick one concrete course, including where to sell, unless the brief reserves that choice. Do not hand back a menu of options or manufacture approvals. Owners keep their chosen work, personal preferences, physical actions and explicit permissions. Separate deciding where to list and drafting a listing from permission to actually publish, spend or contact someone. Respect every constraint. Avoid invented facts and promises.`;
-const requiredObject = (properties) => ({
-  type: "object",
-  properties,
-  required: Object.keys(properties),
-  additionalProperties: false,
-});
-const textField = { type: "string" };
 const editList = {
   type: "array",
   items: requiredObject({
@@ -698,16 +692,7 @@ In brief chat include "details" when learning or correcting lasting information.
                 requiredObject({
                   reply: textField,
                   revise: { type: "boolean" },
-                  brand: requiredObject({
-                    name: textField,
-                    tagline: textField,
-                    story: textField,
-                    ink: textField,
-                    paper: textField,
-                    accent: textField,
-                    style: { type: "string", enum: ["serif", "sans"] },
-                    mark: { type: "string", enum: ["loop", "star", "ridge"] },
-                  }),
+                  brand: brandSchema,
                 }),
               )
             : await ask(

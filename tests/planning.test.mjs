@@ -429,3 +429,17 @@ test("temporary Claude overload retries generation once and saves one chat turn"
   assert.equal(calls, 2);
   assert.equal(w.threads.main.length, 2);
 });
+
+test("packaging accepts a detailed supply list and requests structured text", async () => {
+  const { createWork } = await import("../src/launch.js");
+  const text = "One box, tissue, and care instructions. ".repeat(50);
+  const result = await createWork(
+    { assets: {}, tasks: [] },
+    { id: "pack" },
+    async (_, image, schema) => {
+      assert.deepEqual(schema.required, ["text"]);
+      return { text };
+    },
+  );
+  assert.equal(result.text, text.trim());
+});

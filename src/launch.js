@@ -1,3 +1,4 @@
+import { requiredObject, textField, brandSchema } from "./model-schema.js";
 // The demo fixes the operations it can perform. Claude chooses the positioning,
 // creative work, pricing and extra preparation. Only the server changes authority.
 const steps = [
@@ -104,8 +105,9 @@ export function job(id, title, dependsOn, description, kind = "create") {
   };
 }
 const clean = (s, n = 1500) => {
-  if (typeof s !== "string" || !s.trim() || s.length > n)
-    throw Error("Invalid data");
+  if (typeof s === "string" && s.length > n)
+    throw Object.assign(Error("Long draft"), { code: "tooLong" });
+  if (typeof s !== "string" || !s.trim()) throw Error("Invalid data");
   return s.trim();
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -203,12 +205,38 @@ const sample = {
     text: "Thank you for choosing a hand-knit piece. Your commission is reserved. I’ll confirm the timing with you shortly.",
   },
 };
+const noteSchema = requiredObject({ text: textField });
+const workSchemas = {
+  private: noteSchema,
+  pack: noteSchema,
+  reply: noteSchema,
+  brand: brandSchema,
+  collection: requiredObject({
+    reason: textField,
+    products: {
+      type: "array",
+      items: requiredObject({
+        name: textField,
+        price: { type: "number" },
+        copy: textField,
+        photo: textField,
+      }),
+    },
+  }),
+  site: requiredObject({ headline: textField, intro: textField }),
+  creative: requiredObject({
+    post: textField,
+    headline: textField,
+    ad: textField,
+    audience: textField,
+  }),
+};
 const prompts = {
   brand:
     'Design a distinctive identity. Return {"name":"short brand name","tagline":"short line","ink":"dark #rrggbb","paper":"light #rrggbb","accent":"#rrggbb","style":"serif or sans","mark":"loop, star or ridge","story":"two sentences about the choices"}.',
   collection:
-    'Choose the collection and prices. Return {"reason":"explain price, costs, capacity and any assumptions privately","products":[{"name":"product","price":285,"copy":"customer-facing description","photo":"cream, rust or uploaded photo index as a string starting at 0"}]}. Use the owner’s pieces and photos when provided. Otherwise use the example cream or rust sweater photos. Never invent verified material claims.',
-  pack: 'Return {"text":"a small packaging order with quantities and estimated cost"}. Do not claim an order was placed.',
+    'Choose the collection and prices. Return {"reason":"explain price, costs, capacity and any assumptions privately","products":[{"name":"product","price":285,"copy":"customer-facing description","photo":"cream, rust or uploaded photo index as a string starting at 0"}]}. Use the owner’s pieces and photos when provided. Otherwise use the example cream or rust sweater photos. Never invent verified material claims. Omit unconfirmed measurements, including reference sizes, from customer copy.',
+  pack: 'Return {"text":"a small packaging order with quantities and estimated cost"}. Keep it under 180 words. Do not claim an order was placed.',
   site: 'Write the public storefront in the brand voice. Return {"headline":"short hero","intro":"one or two welcoming sentences"}. One open commission only.',
   creative:
     'Write distinct public Instagram and advertising copy for this collection. Return {"post":"organic post","headline":"short ad headline","ad":"ad copy","audience":"private targeting rationale"}. No invented links, discounts or claims.',
@@ -249,21 +277,14 @@ export async function createWork(w, t, ask) {
             conversation: w.threads?.["task:" + t.id]?.slice(-12),
           }),
         undefined,
-        id === "private"
-          ? {
-              type: "object",
-              properties: { text: { type: "string" } },
-              required: ["text"],
-              additionalProperties: false,
-            }
-          : undefined,
+        workSchemas[id],
       );
   if (id === "brand") return validateBrand(x);
   if (id === "collection") {
     if (!Array.isArray(x.products) || !x.products.length)
       throw Error("Invalid collection");
     return {
-      reason: clean(x.reason),
+      reason: clean(x.reason, 12000),
       products: x.products.map((p, i) => {
         const price = Number(p.price);
         if (!Number.isFinite(price) || price <= 0) throw Error("Invalid price");
@@ -287,12 +308,7 @@ export async function createWork(w, t, ask) {
     return Object.fromEntries(
       ["post", "headline", "ad", "audience"].map((k) => [k, clean(x[k])]),
     );
-  if (id === "private") {
-    if (x.text?.length > 12000)
-      throw Object.assign(Error("Long draft"), { code: "tooLong" });
-    return { text: clean(x.text, 12000) };
-  }
-  return { text: clean(x.text) };
+  return { text: clean(x.text, 12000) };
 }
 export function complete(w, t, message) {
   Object.assign(t, {
