@@ -95,7 +95,7 @@ try {
         ? "#275533"
         : "#276445";
     await p.locator(".assetTile").filter({ hasText: "Brand" }).click();
-    await click("Ask Claude about this task");
+    await click("Ask Claude about this asset");
     await p
       .getByLabel("Message Claude")
       .fill(
@@ -198,6 +198,32 @@ try {
     await click("Preview the impact");
     await p.getByText("What’s affected").waitFor();
     assert.deepEqual(await read(), final);
+    const state = await (await p.request.get(base + "/api/run")).json();
+    const changed = await p.request.post(base + "/api/run", {
+      data: {
+        action: "chat",
+        thread: "task:brand",
+        version: state.version,
+        message:
+          "Please set the live demo shop accent to #336644 now. Keep all other colors.",
+      },
+    });
+    assert.equal(changed.status(), 200);
+    const later = await read();
+    assert.deepEqual(later.sale, final.sale);
+    assert.deepEqual(later.tasks, final.tasks);
+    assert.deepEqual(later.assets.ads, final.assets.ads);
+    await buyer.reload();
+    assert.equal(
+      (
+        await buyer.locator(".boutique .identity path").getAttribute("stroke")
+      ).toLowerCase(),
+      "#336644",
+    );
+    await buyer.getByText("Commissions full").waitFor();
+    console.log(
+      "Verified live palette edit after checkout with the order and capacity preserved.",
+    );
   }
   assert.deepEqual(errors, []);
   console.log(

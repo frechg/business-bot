@@ -283,6 +283,11 @@ export function Asset({ w, k, open }) {
             ))}
           </div>
           <p>{b.story}</p>
+          {w.live && (
+            <small>
+              Color changes in brand chat appear in the shared demo shop.
+            </small>
+          )}
           {!b.approved && open && (
             <button className="primary" onClick={() => open("identity")}>
               Review brand

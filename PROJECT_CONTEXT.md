@@ -45,7 +45,7 @@ Why Anthropic is a hypothesis worth testing. Claude could help people discover a
 
 Galen wants the owner to feel that Claude has taken on the work that would have kept them from starting. Before Get started, shape the operating brief together and gather enough information to make visible progress in parallel. Let the owner start with examples. A satisfying first request is to review an identity Claude has already made.
 
-Before launch approval, let the owner change an approved palette directly in brand chat. The shop reads the same colors. Keep the approved name, accounts and launch gate intact. The prototype has no general revision queue. Claude should describe only changes it can actually make.
+Let the owner change an approved palette directly in brand chat, including after a sale. The shared demo shop reads the same colors. Keep the approved name, accounts and launch gate intact. The prototype has no general revision queue. Claude should describe only changes it can actually make.
 
 Business collects things the owner would otherwise manage in separate services. Keep task documents in Work. Let the owner see the brand, collection, shop, domain, accounts, campaign and packaging accumulate. Make simulated operations explicit. Protect the moment when the first order arrives and the owner gets to do what they wanted to do all along.
 

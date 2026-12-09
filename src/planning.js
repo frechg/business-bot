@@ -654,13 +654,8 @@ export async function workspace({
       return bad();
     const history = w.threads[key] || [];
     let reply, brief, notes, order, details, brand;
-    const launchApproved = w.tasks?.some((t) => t.id === "approve" && t.done);
     const revising =
-      w.journey &&
-      ["identity", "brand"].includes(task?.id) &&
-      !!w.assets.brand &&
-      !w.live &&
-      !launchApproved;
+      w.journey && ["identity", "brand"].includes(task?.id) && !!w.assets.brand;
     const paletteOnly = revising && w.assets.brand.approved;
     const brandInstructions =
       "Respond briefly. You cannot create revision tasks or queue future work. Use recent conversation to resolve follow-ups, including yes to a specific proposed change. Apply clear requests now, including requests phrased as questions. For exploration or ambiguity discuss options and set revise false. Preserve all unrelated fields. Use dark ink, pale paper and an accent, all #rrggbb. Keep the story consistent with the colors. " +
@@ -668,7 +663,7 @@ export async function workspace({
         ? "The owner approved the identity. You can still change colors directly. Set revise true only for requested palette changes. These update the brand and shop appearance. No campaign copy, packaging, account, name or other changes are supported. Correct earlier claims about revision tasks. Never claim changes beyond the palette. Return all three colors and the current story, adjusting only outdated palette references."
         : "Help the maker review the proposed brand. Set revise true for requested edits and return the full identity. Approval is a separate button.");
     const guidance = w.journey
-      ? `This is a one-commission knitwear demo. The app builds a brand, collection, shop, simulated accounts, packaging and campaign. No real spending, external publishing, messaging or payments. Only demo checkout records a sale. Never return order. Only buttons approve work. You cannot create, queue or offer revision tasks. Do not claim to edit assets in this conversation. ${launchApproved || w.live ? "The launch is approved. Brand changes are unavailable at this stage." : "For color changes direct the owner to chat inside the Brand asset. Before brand approval that chat can also change the full proposed identity."}
+      ? `This is a one-commission knitwear demo. The app builds a brand, collection, shop, simulated accounts, packaging and campaign. No real spending, external publishing, messaging or payments. Only demo checkout records a sale. Never return order. Only buttons approve work. You cannot create, queue or offer revision tasks. Do not claim to edit assets in this conversation. For color changes direct the owner to chat inside the Brand asset. Before brand approval that chat can also change the full proposed identity.
 Before planning, co-develop the brief. Ask only one useful question at a time about a piece, photos, time or materials. Offer to use example cream and rust photos. Decide pricing and channels yourself. Once you can start, say what you will do in parallel and invite Get started.
 In brief chat include "details" when learning or correcting lasting information. This is the complete updated plain text section on production facts, costs, preferences, photo descriptions by zero-based index and decisions. Preserve existing details unless corrected. Distinguish assumptions. The newest attached image has index ${w.photos.length} before planning. After planning explain that brief changes do not rewrite existing work.`
       : "";
@@ -697,6 +692,7 @@ In brief chat include "details" when learning or correcting lasting information.
                   " " +
                   JSON.stringify({
                     brand: w.assets.brand,
+                    shopOpen: !!w.live,
                     brief: w.brief,
                     details: w.details,
                     history: history.slice(-8),
@@ -770,7 +766,7 @@ For exploratory questions, hypothetical scenarios or ambiguous requests, leave c
               story: checked.story,
             };
             reply =
-              "I updated the palette. The brand and shop preview use these colors. Campaign copy and packaging are unchanged.";
+              "I updated the palette. The brand and demo shop use these colors. Campaign copy and packaging are unchanged.";
           } else reply = "Those colors are already in the current palette.";
         } else brand = validateBrand(result.brand);
       }
@@ -826,8 +822,7 @@ For exploratory questions, hypothetical scenarios or ambiguous requests, leave c
         x.details !== w.details ||
         (brand &&
           (x.shopKey !== w.shopKey ||
-            x.live ||
-            x.tasks.some((t) => t.id === "approve" && t.done) ||
+            !!x.live !== !!w.live ||
             JSON.stringify(x.assets.brand) !== JSON.stringify(w.assets.brand)))
       )
         return false;
