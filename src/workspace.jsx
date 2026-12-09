@@ -555,7 +555,7 @@ function Detail({ t, tasks, open, act, busy, sample }) {
         </p>
       )}
       {st === "Retry" && (
-        <p className="notice">Draft interrupted. You can try again.</p>
+        <p className="notice">{t.error || "Draft interrupted. You can try again."}</p>
       )}
       {["Ready", "Retry"].includes(st) && t.assignee === "claude" && (
         <button

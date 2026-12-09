@@ -38,6 +38,26 @@ try {
   assert.equal(a.mode, process.env.EXPECT_MODE || "API");
   await first.getByText("A knitwear studio", { exact: true }).click();
   await first.getByRole("button", { name: "Get started" }).waitFor();
+  if (a.mode === "API") {
+    const composer = first.getByLabel("Message Claude");
+    await composer.fill("Keep this draft");
+    let writes = 0;
+    const interrupt = async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      writes++;
+      await route.fulfill({
+        status: 502,
+        contentType: "text/html",
+        body: "<!DOCTYPE html>",
+      });
+    };
+    await first.route("**/api/run", interrupt);
+    await first.getByRole("button", { name: "Send message" }).click();
+    await first.getByText(/HTTP 502/).waitFor();
+    assert.equal(await composer.inputValue(), "Keep this draft");
+    assert.equal(writes, 1);
+    await first.unroute("**/api/run", interrupt);
+  }
   await first.reload();
   await first.getByText("Continue your brief").waitFor();
   assert.equal((await read(first)).id, a.id);

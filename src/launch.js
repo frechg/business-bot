@@ -130,7 +130,7 @@ export async function launchPlan(w, ask) {
         extra: [],
       }
     : await ask(
-        'Plan a one-slot independent knitwear launch. Return JSON {"strategy":"specific audience, positioning and launch decisions","extra":[{"title":"short action","description":"specific private writing or decision","feeds":"site, creative, collection, pack or none"}]}. The app already builds a brand, collection, pricing, shop, packaging and simulated domain, Instagram, payments and ad campaign with brand and launch approvals. Add only useful independent private preparation beyond these. Choose which later deliverable should use each result via feeds. Use none when independent. Avoid redundant work. No external actions. Respect the brief. ' +
+        'Plan a one-slot independent knitwear launch. Return JSON {"strategy":"specific audience, positioning and launch decisions","extra":[{"title":"short action","description":"specific private writing or decision","feeds":"site, creative, collection, pack or none"}]}. The app already builds a brand, collection, pricing, shop, packaging and simulated domain, Instagram, payments and ad campaign with brand and launch approvals. Add only useful independent private preparation Claude can complete from the brief. Never assign Claude physical measurements or missing owner facts. Prepare a provisional guide with unknowns clearly marked when necessary. Choose which later deliverable should use each result via feeds. Use none when independent. Avoid redundant work. No external actions. Respect the brief. ' +
           JSON.stringify(operatingContext(w)),
       );
   const tasks = steps.map((args) => job(...args));
@@ -215,7 +215,7 @@ const prompts = {
   reply:
     'Draft an unsent confirmation for this customer. No invented dates or promises. Return {"text":"message"}.',
   private:
-    'Do the requested private work now. Return {"text":"concise result"}.',
+    'Do the requested private work now in under 400 words. Use confirmed facts from task chat. Never invent measurements or claim physical actions. Mark missing facts as unconfirmed and prepare what you can. Return {"text":"concise result"}.',
 };
 const pick = (v, options) => (options.includes(v) ? v : options[0]);
 export function validateBrand(x) {
@@ -246,7 +246,17 @@ export async function createWork(w, t, ask) {
           JSON.stringify({
             business: operatingContext(w),
             task: t.description,
+            conversation: w.threads?.["task:" + t.id]?.slice(-12),
           }),
+        undefined,
+        id === "private"
+          ? {
+              type: "object",
+              properties: { text: { type: "string" } },
+              required: ["text"],
+              additionalProperties: false,
+            }
+          : undefined,
       );
   if (id === "brand") return validateBrand(x);
   if (id === "collection") {
@@ -277,6 +287,11 @@ export async function createWork(w, t, ask) {
     return Object.fromEntries(
       ["post", "headline", "ad", "audience"].map((k) => [k, clean(x[k])]),
     );
+  if (id === "private") {
+    if (x.text?.length > 12000)
+      throw Object.assign(Error("Long draft"), { code: "tooLong" });
+    return { text: clean(x.text, 12000) };
+  }
   return { text: clean(x.text) };
 }
 export function complete(w, t, message) {

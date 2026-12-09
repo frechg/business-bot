@@ -47,7 +47,7 @@ Galen wants the owner to feel that Claude has taken on the work that would have 
 
 Business collects things the owner would otherwise manage in separate services. Keep task documents in Work. Let the owner see the brand, collection, shop, domain, accounts, campaign and packaging accumulate. Make simulated operations explicit. Protect the moment when the first order arrives and the owner gets to do what they wanted to do all along.
 
-The knitwear launch uses a constrained dependency graph, model-generated decisions and supporting work, and explicit approval transitions. The brief grows through chat. Keep business facts and permissions distinct from operational state. The experimental response to an arbitrary change is a read-only preview. See ARCHITECTURE.md for what runs. The earlier open planner and separate Marlow demo remain available for comparison.
+The knitwear launch uses a constrained dependency graph, model-generated decisions and supporting work, and explicit approval transitions. The brief grows through chat. When retrying a knitwear task, Claude also receives recent messages from that task so the owner can supply missing facts in context. Private preparation can flag unknown measurements and must never invent them. Keep business facts and permissions distinct from operational state. The experimental response to an arbitrary change is a read-only preview. See ARCHITECTURE.md for what runs. The earlier open planner and separate Marlow demo remain available for comparison.
 
 ## Earlier direction · Brief to Work
 

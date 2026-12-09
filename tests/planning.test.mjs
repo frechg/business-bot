@@ -79,7 +79,11 @@ test("live planning requires text titles and distinguishes interrupted responses
   const requests = [];
   t.mock.method(globalThis, "fetch", async (_, options) => {
     requests.push(JSON.parse(options.body));
-    if (requests.length === 1) return new Response(null, { status: 429 });
+    if (requests.length === 1)
+      return new Response(null, {
+        status: 429,
+        headers: { "retry-after": "60" },
+      });
     if (requests.length === 2)
       return Response.json({ stop_reason: "max_tokens" });
     const tasks = [task("photo", [], "owner"), task("copy", ["photo"])];
@@ -364,4 +368,64 @@ test("the knitwear brief retains photos and details, gates approval, and isolate
   await call("finish", { id: "identity", approve: true }, 400);
   await call("keepPlan");
   assert.equal((await call()).details, brief.details);
+});
+test("a failed sizing task uses task chat on retry and keeps a detailed guide", async () => {
+  let attempts = 0,
+    retryPrompt;
+  const call = session((prompt) => {
+    if (prompt.startsWith("Plan"))
+      return {
+        strategy: "One sweater",
+        extra: [
+          {
+            title: "Sizing guide",
+            description: "Prepare measurements",
+            feeds: "collection",
+          },
+        ],
+      };
+    if (prompt.startsWith("Do the requested")) {
+      if (!attempts++)
+        throw Object.assign(Error("private detail"), { status: 529 });
+      retryPrompt = prompt;
+      return { text: "Chest 22 inches. " + "Sizing notes. ".repeat(140) };
+    }
+    if (prompt.includes("Answer the owner"))
+      return { reply: "Recorded", edits: [] };
+    return new Promise(() => {});
+  });
+  await call();
+  await call("choose", { idea: "studio", journey: true });
+  await call("plan");
+  const find = (w) => w.tasks?.find((t) => t.id === "prep-0");
+  const failed = find(await until(call, (w) => find(w)?.error));
+  assert.match(failed.error, /529/);
+  assert.doesNotMatch(failed.error, /private detail/);
+  await call("chat", { thread: "task:prep-0", message: "Chest 22 inches" });
+  await call("draft", { id: failed.id });
+  const done = find(await until(call, (w) => find(w)?.done));
+  assert.match(retryPrompt, /Chest 22 inches/);
+  assert.ok(done.output.length > 1500);
+  assert.equal(done.error, null);
+});
+test("temporary Claude overload retries generation once and saves one chat turn", async (t) => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () =>
+    ++calls === 1
+      ? new Response(null, { status: 529, headers: { "retry-after": "0" } })
+      : Response.json({
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({ reply: "Hello", edits: [] }),
+            },
+          ],
+        }),
+  );
+  const call = session(null, { ANTHROPIC_API_KEY: "test" });
+  await call();
+  await call("choose", { idea: "studio", journey: true });
+  const w = await call("chat", { thread: "main", message: "Hello" });
+  assert.equal(calls, 2);
+  assert.equal(w.threads.main.length, 2);
 });

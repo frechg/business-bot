@@ -424,6 +424,11 @@ export function StudioTask({ w, t, open, visit, act, busy, back }) {
                 : "Mark packed"}
         </button>
       )}
+      {st === "Retry" && (
+        <p className="notice" role="status">
+          {t.error || "This task was interrupted before it finished."}
+        </p>
+      )}
       {ready && t.assignee === "claude" && st !== "Drafting" && (
         <button
           className="secondary"

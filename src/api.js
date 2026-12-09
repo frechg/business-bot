@@ -1,4 +1,3 @@
-import {planTimeout} from './briefs.js'
 import {receive,storefront} from './launch.js'
 import {actions,runReady,workspace} from './planning.js'
 import {products,sizes,brief,prompt} from './catalog.js'
@@ -7,7 +6,7 @@ const json=(obj,status=200,headers={})=>Response.json(obj,{status,headers:{'cach
 const fail=(s,m)=>json({error:m},s)
 const fresh=()=>({id:crypto.randomUUID(),started:false,brand:false,photos:[],live:false,order:null,version:0})
 export function modelMode(env){return env.ANTHROPIC_API_KEY?'API':env.localClaude?'Local Claude':'Sample'}
-async function ask(env,input,image,schema){
+async function ask(env,input,image,schema,timeout=85000){
  if(image){if(typeof image!=='string'||image.length>550000||!/^[A-Za-z0-9+/]+=*$/.test(image))throw Error("Invalid image");input=[{type:"image",source:{type:"base64",media_type:"image/jpeg",data:image}},{type:"text",text:input}]}
  let raw
  if(env.ANTHROPIC_API_KEY){
@@ -17,15 +16,25 @@ async function ask(env,input,image,schema){
    messages:[{role:'user',content:input}]
  }
  if(schema)body.output_config={format:{type:'json_schema',schema}}
- const r=await fetch('https://api.anthropic.com/v1/messages',{
+ // Only repeat the model request, never the owner's action. Share one deadline.
+ const signal=AbortSignal.timeout(timeout)
+ const send=()=>fetch('https://api.anthropic.com/v1/messages',{
    method:'POST',
    headers:{'x-api-key':env.ANTHROPIC_API_KEY,'anthropic-version':'2023-06-01','content-type':'application/json'},
-   body:JSON.stringify(body),
-   signal:AbortSignal.timeout(schema?planTimeout:85000)
+   body:JSON.stringify(body),signal
  })
- if(!r.ok)throw Object.assign(Error('Claude API returned '+r.status+'. Check key, credits and model.'),{status:r.status})
+ let r=await send()
+ if([429,500,502,503,504,529].includes(r.status)){
+   const delay=Number(r.headers.get('retry-after')??(r.status===429?10:1))
+   if(delay>=0 && delay<=15){
+     await r.body?.cancel()
+     await new Promise(resolve=>setTimeout(resolve,delay*1000))
+     r=await send()
+   }
+ }
+ if(!r.ok)throw Object.assign(Error('Claude request failed'),{status:r.status})
  const result=await r.json()
- if(schema&&result.stop_reason==='max_tokens')throw Object.assign(Error('Incomplete plan'),{code:'truncated'})
+ if(result.stop_reason==='max_tokens')throw Object.assign(Error('Incomplete response'),{code:'truncated'})
  raw=result.content.filter(x=>x.type==='text').map(x=>x.text).join('')
  }else if(env.localClaude)raw=await env.localClaude(input)
  else throw Error('No model configured')
@@ -79,7 +88,7 @@ export async function api(req,env){
  }
  if(data.version!==s.version)return conflict()
  const a=data.action
- if(actions.includes(a))return workspace({db,s,data,ask:(input,image,schema)=>ask(env,input,image,schema),sample:modelMode(env)==='Sample',save,view,fail,json})
+ if(actions.includes(a))return workspace({db,s,data,ask:(...args)=>ask(env,...args),sample:modelMode(env)==='Sample',save,view,fail,json})
  if(a==='start'&&!s.started)s.started=Date.now()
  else if(a==='brand'&&s.started&&!s.brand)s.brand=true
  else if(a==='photos'&&s.started&&!s.photos.length&&Array.isArray(data.ids)&&data.ids.length&&data.ids.length<=2&&data.ids.every(id=>products.some(p=>p.id===id)))s.photos=[...new Set(data.ids)]

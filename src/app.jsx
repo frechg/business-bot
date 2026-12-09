@@ -1,3 +1,4 @@
+import {request} from './request.js'
 import React,{useEffect,useState,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {ArrowRight,ChevronRight,Check,Camera,Palette,Store,ShoppingBag,Mail,Copy,RotateCcw,X,ExternalLink,Ellipsis,Globe,Clock,Package,Plus,Send,BookOpen,CheckCircle2,Sparkle} from 'lucide-react'
@@ -10,7 +11,7 @@ import {Workspace} from './workspace.jsx'
 const id=location.pathname.match(/^\/shop\/([a-f0-9-]+)/)?.[1]
 const boutique=location.pathname.match(/^\/boutique\/([a-f0-9-]{36})$/)?.[1]
 const endpoint=boutique?'/api/boutique/'+boutique:id?'/api/shop/'+id:'/api/run'
-async function get(data){const r=await fetch(endpoint,data?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)}:{});const d=await r.json();if(!r.ok)throw Error(d.error||'Please try again.');return d}
+const get=data=>request(endpoint,data)
 function Sheet({title,close,children,wide=false}){
  const ref=useRef();useEffect(()=>{let el=ref.current;el.showModal();return()=>el.close()},[])
  return <dialog ref={ref} className={wide?'wide':''} onCancel={close} onClick={e=>{if(e.target===ref.current)close()}}><div className="sheet"><div className="bar"><strong>{title}</strong><button className="icon" aria-label="Close" onClick={close}><X/></button></div>{children}</div></dialog>
