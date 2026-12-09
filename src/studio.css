@@ -54,35 +54,23 @@
   display: flex;
   gap: 6px;
 }
-.bubble .swatches { margin-top: 10px; }
+.bubble .swatches {
+  margin-top: 10px;
+}
 .swatches i {
   flex: 1;
   height: 32px;
   border-radius: 7px;
   border: 1px solid #0001;
 }
-.boutique,
 .creative {
   background: white;
   border: 1px solid #e8dfd2;
   overflow: hidden;
   border-radius: 18px;
   margin: 16px 0;
-  color: var(--inkShop, #302920);
-}
-.boutique .identity {
-  margin: 0;
-  border-radius: 0;
-}
-.boutique article,
-.shopIntro,
-.creative {
   padding: 18px;
 }
-.boutique article {
-  border-top: 1px solid #eee;
-}
-.boutique img,
 .creative img,
 .paper .briefPhoto {
   width: 100%;
@@ -93,17 +81,6 @@
 .creative img {
   margin-top: 12px;
 }
-.boutique .shopIntro h2 {
-  margin: 0;
-}
-.mobile .boutique .primary {
-  background: var(--inkShop);
-}
-.customerShop {
-  padding-top: 18px;
-}
-.customerShop input,
-.customerShop select,
 .shopLink input {
   display: block;
   width: 100%;

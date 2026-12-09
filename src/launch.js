@@ -1,3 +1,4 @@
+import { designShop } from "./shop-design.js";
 import {
   requiredText as clean,
   requiredObject,
@@ -269,7 +270,6 @@ const workSchemas = {
       }),
     },
   }),
-  site: requiredObject({ headline: textField, intro: textField }),
   creative: requiredObject({
     post: textField,
     headline: textField,
@@ -283,7 +283,6 @@ const prompts = {
   collection:
     'Choose the collection and prices. Return {"reason":"explain price, costs, capacity and any assumptions privately","products":[{"name":"product","price":285,"copy":"customer-facing description","photo":"cream, rust or uploaded photo index as a string starting at 0"}]}. Use the owner’s pieces and photos when provided. Otherwise use the example cream or rust sweater photos. Never invent verified material claims. Omit unconfirmed measurements, including reference sizes, from customer copy.',
   pack: 'Return {"text":"a small packaging order with quantities and estimated cost"}. Keep it under 180 words. Do not claim an order was placed.',
-  site: 'Write the public storefront in the brand voice. Return {"headline":"short hero","intro":"one or two welcoming sentences"}. One open commission only.',
   creative:
     'Write distinct public Instagram and advertising copy for this collection. Return {"post":"organic post","headline":"short ad headline","ad":"ad copy","audience":"private targeting rationale"}. No invented links, discounts or claims.',
   reply:
@@ -311,6 +310,7 @@ export async function createWork(w, t, ask) {
     await wait(
       t.kind === "simulate" ? 2600 + t.id.length * 110 : w.sample ? 1250 : 800,
     );
+  if (id === "site") return w.sample ? sample.site : designShop(w, ask);
   if (!prompts[id]) return {};
   const x = w.sample
     ? sample[id]
@@ -348,8 +348,6 @@ export async function createWork(w, t, ask) {
       }),
     };
   }
-  if (id === "site")
-    return { headline: clean(x.headline), intro: clean(x.intro) };
   if (id === "creative")
     return Object.fromEntries(
       ["post", "headline", "ad", "audience"].map((k) => [k, clean(x[k])]),
@@ -406,7 +404,9 @@ export function applyWork(w, t, value) {
       break;
     case "site":
       a.site = value;
-      message = "Your storefront is ready to preview.";
+      message = value.fallback
+        ? "Your shop is ready to preview with the standard layout."
+        : "Your storefront is ready to preview.";
       break;
     case "creative":
       a.creative = value;

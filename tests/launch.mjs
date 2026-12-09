@@ -144,6 +144,24 @@ try {
       ).toLowerCase(),
       (await read()).assets.brand.accent.toLowerCase(),
     );
+  await click("View full website");
+  const preview = p.getByRole("dialog", { name: "Shop preview" });
+  await preview.locator(".shopCover").waitFor();
+  await preview
+    .getByRole("button", { name: "Collection", exact: true })
+    .click();
+  await click("Close preview");
+  await preview.waitFor({ state: "hidden" });
+  if (live) {
+    const site = (await read()).assets.site;
+    assert.ok(site.design, "Expected live art direction in this walkthrough");
+    console.log(
+      "Claude storefront",
+      site.design.cover,
+      site.design.type,
+      site.design.collection,
+    );
+  }
   await shot("review");
   await click("Launch my shop");
   const url = await p.getByLabel("Shop address").inputValue();
@@ -152,6 +170,12 @@ try {
     viewport: { width: 390, height: 844 },
   });
   await buyer.goto(url);
+  await buyer.locator(".coverImage img").evaluate((img) => img.decode());
+  if (process.env.SHOTS)
+    await buyer.screenshot({
+      path: process.env.SHOTS + "/storefront.png",
+      fullPage: true,
+    });
   if (live)
     assert.equal(
       (

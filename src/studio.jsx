@@ -1,3 +1,5 @@
+import { Identity, ShopPreview } from "./boutique.jsx";
+export { CustomerShop } from "./boutique.jsx";
 import React, { useState } from "react";
 import {
   Globe,
@@ -25,139 +27,6 @@ const names = {
 };
 export const assetTask = (w, key) =>
   key === "brand" && !w.assets.brand?.approved ? "identity" : key;
-const mark = {
-  loop: "M24 39C7 32 5 14 15 12C27 9 28 33 17 35M24 39C41 32 43 14 33 12C21 9 20 33 31 35M24 39V44",
-  ridge: "M4 34L18 11L32 34M16 34L30 11L44 34M11 34L18 23L25 34",
-  star: "M24 3V45M3 24H45M9 9L39 39M39 9L9 39M24 3L29 12M24 3L19 12M24 45L19 36M24 45L29 36",
-};
-function Identity({ b, mini = false }) {
-  return (
-    <div
-      className={"identity" + (mini ? " mini" : "")}
-      style={{
-        background: b.paper,
-        color: b.ink,
-        fontFamily: b.style === "sans" ? "system-ui" : "Georgia",
-      }}
-    >
-      <svg viewBox="0 0 48 48" aria-hidden="true">
-        <path
-          d={mark[b.mark]}
-          stroke={b.accent}
-          strokeWidth="2.5"
-          fill="none"
-          strokeLinecap="round"
-        />
-      </svg>
-      <strong>{b.name}</strong>
-      {!mini && <div>{b.tagline}</div>}
-    </div>
-  );
-}
-function Shop({ shop, select }) {
-  return (
-    <section className="boutique" style={{ "--inkShop": shop.brand.ink }}>
-      <Identity b={shop.brand} />
-      <div className="shopIntro">
-        <h2>{shop.site.headline}</h2>
-        <p>{shop.site.intro}</p>
-        <b>{shop.closed ? "Commissions full" : "One commission available"}</b>
-      </div>
-      {shop.products.map((p, i) => (
-        <article key={i}>
-          <img src={p.photo} alt={p.name} />
-          <h3>
-            {p.name} · ${p.price}
-          </h3>
-          <p>{p.copy}</p>
-          {select && (
-            <button
-              className="primary"
-              disabled={shop.closed}
-              onClick={() => select(i)}
-            >
-              Order {p.name}
-            </button>
-          )}
-        </article>
-      ))}
-    </section>
-  );
-}
-export function CustomerShop({ shop, send, refresh }) {
-  const [pick, set] = useState(null),
-    [state, S] = useState("");
-  const p = shop.products[pick];
-  return (
-    <main className="mobile customerShop">
-      {state === "done" ? (
-        <>
-          <h1>Your order is in!</h1>
-          <p>The maker received your request.</p>
-        </>
-      ) : p ? (
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            S("busy");
-            try {
-              await send({
-                product: pick,
-                name: f.get("name"),
-                size: f.get("size"),
-              });
-              S("done");
-            } catch (err) {
-              S(err.message);
-            }
-            refresh();
-          }}
-        >
-          <h2>
-            {p.name} · ${p.price}
-          </h2>
-          <label>
-            First name or nickname
-            <input name="name" required maxLength="120" />
-          </label>
-          <label>
-            Size
-            <select name="size" defaultValue="M">
-              {["XS", "S", "M", "L", "XL"].map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
-          </label>
-          <p>
-            Use a nickname. This sends a test order to the maker. No payment or
-            shipping.
-          </p>
-          {state && state !== "busy" && <p role="alert">{state}</p>}
-          <button
-            className="primary"
-            disabled={shop.closed || state === "busy"}
-          >
-            Place test order
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            disabled={state === "busy"}
-            onClick={() => {
-              set(null);
-              S("");
-            }}
-          >
-            Back to shop
-          </button>
-        </form>
-      ) : (
-        <Shop shop={shop} select={set} />
-      )}
-    </main>
-  );
-}
 export function ShopLink({ w }) {
   const url = location.origin + "/boutique/" + w.shopKey;
   return (
@@ -299,7 +168,7 @@ export function Asset({ w, k, open }) {
       ) : k === "site" ? (
         <>
           {w.live && <ShopLink w={w} />}
-          <Shop shop={storefront(w)} />
+          <ShopPreview shop={storefront(w)} />
         </>
       ) : k === "creative" ? (
         <Campaign w={w} />
@@ -383,7 +252,7 @@ export function StudioTask({ w, t, open, visit, act, busy, back }) {
             </p>
           )}
           <h3>Shop preview</h3>
-          <Shop shop={storefront(w)} />
+          <ShopPreview shop={storefront(w)} />
           <h3>Launch campaign</h3>
           <Campaign w={w} />
           <h3>Packaging</h3>

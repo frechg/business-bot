@@ -39,6 +39,12 @@ The system already has several small state machines. A task can wait, become rea
 
 The launch graph includes fixed operations to make the experience repeatable. Claude can add independent preparation and attach it as an input to the collection, shop, packaging or campaign. A generated identity combines a name, palette, lettering and a selected vector motif. A shared storefront renders the generated offer and copy. External setup is modeled with timed transitions and persistent simulated assets. The separate open planner lets Claude choose the entire task graph.
 
+## Storefront design
+
+The site task sends Claude the public brand and catalog fields. [shop-design.js](src/shop-design.js) checks the returned composition and supplies defaults for older shops or a failed design request. The response can choose a cover, featured product, image treatment, display type, collection layout, and studio note placement. The coastal photograph is available only with the example cream sweater. Other shops use their own product photography.
+
+[boutique.jsx](src/boutique.jsx) renders the same design for the embedded preview, full-screen preview and buyer page. Generated text is rendered as text. The original product index follows the piece even if the featured piece appears first. The order endpoint still validates availability and pricing comes from the saved collection.
+
 ## What this tests
 
 The first order is a real event inside the demo. Capacity enforcement is deterministic. Claude drafts the customer response. The broader ability to notice unfamiliar consequences and execute a revised plan over days remains a hypothesis. Explore a change isolates that judgment so a surprising suggestion cannot corrupt the walkthrough.
